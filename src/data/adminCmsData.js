@@ -54,14 +54,121 @@ const students = [
   { id: "student-06", fullName: "Anaya Das", email: "anaya.das@example.test", courseId: "business-expert", batchId: "batch-business-weekend", joinedOn: "2026-11-02", status: "Active", progress: 56 },
 ];
 
+const digitalSkillsLessons = [
+  [
+    {
+      title: "Orientation: your Skill Up learning room",
+      type: "Reading",
+      duration: "4 min",
+      description: "A short guide to the sample course structure and learning controls.",
+      notes: "This fictional orientation explains the course outline, lesson navigation, and local preview controls.",
+    },
+    {
+      title: "Discover the digital marketing landscape",
+      type: "Reading",
+      duration: "7 min",
+      description: "Explore the channels and goals that shape a practical digital marketing plan.",
+      notes: "Digital marketing connects audience research, useful content, channel selection, and measurable outcomes.",
+    },
+    {
+      title: "Map a simple customer funnel",
+      type: "Reading",
+      duration: "8 min",
+      description: "Trace a sample journey from first discovery through a useful next step.",
+    },
+  ],
+  [
+    {
+      title: "Build a clear creator profile",
+      type: "Reading",
+      duration: "6 min",
+      description: "Use a focused profile promise and consistent visual language.",
+      notes: "Sample checklist: define one audience, state one clear benefit, choose a consistent tone, and provide one relevant next step.",
+    },
+    {
+      title: "Plan a short-form content calendar",
+      type: "Reading",
+      duration: "9 min",
+      description: "Turn a campaign theme into a small, repeatable set of content ideas.",
+    },
+    {
+      title: "Review engagement signals",
+      type: "Reading",
+      duration: "6 min",
+      description: "Compare sample reach, saves, and replies without treating a single metric as a result.",
+      notes: "Engagement metrics are examples only. Review them alongside audience fit, content purpose, and measurement limits.",
+    },
+  ],
+  [
+    {
+      title: "Organize a campaign tracking sheet",
+      type: "Reading",
+      duration: "8 min",
+      description: "Set up sample fields for dates, channels, content, and outcomes.",
+      notes: "A useful tracking sheet can include campaign, channel, publish date, reach, clicks, and a short observation.",
+    },
+    {
+      title: "Campaign reporting walkthrough",
+      type: "Video",
+      duration: "Sample clip",
+      description: "A bundled Skill Up overview video is included to exercise the player. It is not a recording of this analytics lesson.",
+      videoUrl: "/skillup-video.mp4",
+      resourceTitle: "Sample reporting notes",
+      notes: "This sample lesson does not include real campaign data. Use the tracking fields above to practice describing a trend and a next experiment.",
+    },
+  ],
+  [
+    {
+      title: "Read a sample campaign report",
+      type: "Reading",
+      duration: "7 min",
+      description: "Summarize what the sample numbers can and cannot tell you.",
+    },
+    {
+      title: "Choose one optimization experiment",
+      type: "Reading",
+      duration: "5 min",
+      description: "Write a small, testable next step from a fictional campaign observation.",
+      notes: "State the observation, one proposed change, what you would measure, and what the sample data cannot prove.",
+    },
+    {
+      title: "Course reflection and next steps",
+      type: "Reading",
+      duration: "4 min",
+      description: "Capture one skill to practice and one question for a future mentor session.",
+    },
+  ],
+];
+
+const digitalSkillsCompletedLessonIds = [
+  "digital-skills-hub-module-1-lecture-1",
+  "digital-skills-hub-module-1-lecture-2",
+  "digital-skills-hub-module-1-lecture-3",
+  "digital-skills-hub-module-2-lecture-1",
+  "digital-skills-hub-module-2-lecture-2",
+  "digital-skills-hub-module-2-lecture-3",
+  "digital-skills-hub-module-3-lecture-1",
+];
+
 function makeModules(course) {
-  return course.modules.map((title, index) => ({
-    id: `${course.id}-module-${index + 1}`,
-    title,
-    description: "",
-    order: index + 1,
-    lectures: [],
-  }));
+  return course.modules.map((title, index) => {
+    const moduleId = `${course.id}-module-${index + 1}`;
+    const sampleLessons = course.id === "digital-skills-hub"
+      ? digitalSkillsLessons[index] ?? []
+      : [];
+    return {
+      id: moduleId,
+      title,
+      description: "",
+      order: index + 1,
+      lectures: sampleLessons.map((lesson, lessonIndex) => ({
+        ...lesson,
+        id: `${moduleId}-lecture-${lessonIndex + 1}`,
+        order: lessonIndex + 1,
+        isPreview: true,
+      })),
+    };
+  });
 }
 
 function makePlacementRecord(item, kind, index) {
@@ -90,7 +197,7 @@ export function createDefaultAdminCmsData() {
   }));
 
   return {
-    version: 1,
+    version: 2,
     courses,
     categories: categoryRecords,
     instructors: instructorRecords,
@@ -111,6 +218,9 @@ export function createDefaultAdminCmsData() {
       enrolledOn: student.joinedOn,
       status: index === 4 ? "Paused" : "Active",
       paymentStatus: "Demo only",
+      ...(student.id === "student-01"
+        ? { completedLectureIds: digitalSkillsCompletedLessonIds }
+        : {}),
     })),
     testimonials: [
       { id: "testimonial-01", author: "Sample Learner A", role: "Digital Skills Hub · demo", quote: "A fictional sample testimonial used to preview this content editor.", rating: 5, status: "Draft" },
@@ -191,7 +301,7 @@ const requiredArrayKeys = [
 export function isValidAdminCmsData(value) {
   return Boolean(
     value &&
-      value.version === 1 &&
+      value.version === 2 &&
       requiredArrayKeys.every((key) => Array.isArray(value[key])) &&
       value.settings &&
       typeof value.settings === "object" &&
@@ -203,7 +313,8 @@ export function migrateAdminCmsData(value) {
   if (
     value &&
     value.version === 1 &&
-    !Object.prototype.hasOwnProperty.call(value, "applications") &&
+    (!Object.prototype.hasOwnProperty.call(value, "applications") ||
+      Array.isArray(value.applications)) &&
     requiredArrayKeys
       .filter((key) => key !== "applications")
       .every((key) => Array.isArray(value[key])) &&
@@ -211,9 +322,56 @@ export function migrateAdminCmsData(value) {
     typeof value.settings === "object" &&
     !Array.isArray(value.settings)
   ) {
+    const defaults = createDefaultAdminCmsData();
+    const defaultCourse = defaults.courses.find(
+      (course) => course.id === "digital-skills-hub"
+    );
+    const defaultEnrollment = defaults.enrollments.find(
+      (enrollment) => enrollment.studentId === "student-01"
+    );
+    const courses = value.courses.map((course) => {
+      if (course.id !== "digital-skills-hub" || !Array.isArray(course.modules)) {
+        return course;
+      }
+      return {
+        ...course,
+        modules: course.modules.map((module) => {
+          const defaultModule = defaultCourse.modules.find(
+            (item) => item.id === module.id
+          );
+          if (
+            !defaultModule ||
+            !Array.isArray(module.lectures) ||
+            module.lectures.length > 0 ||
+            defaultModule.lectures.length === 0
+          ) {
+            return module;
+          }
+          return { ...module, lectures: defaultModule.lectures };
+        }),
+      };
+    });
+    const enrollments = value.enrollments.map((enrollment) => {
+      if (
+        enrollment.studentId !== "student-01" ||
+        enrollment.courseId !== "digital-skills-hub" ||
+        Object.prototype.hasOwnProperty.call(enrollment, "completedLectureIds")
+      ) {
+        return enrollment;
+      }
+      return {
+        ...enrollment,
+        completedLectureIds: defaultEnrollment.completedLectureIds,
+      };
+    });
     return {
       ...value,
-      applications: createDefaultAdminCmsData().applications,
+      version: 2,
+      courses,
+      enrollments,
+      applications: Array.isArray(value.applications)
+        ? value.applications
+        : defaults.applications,
     };
   }
   return value;

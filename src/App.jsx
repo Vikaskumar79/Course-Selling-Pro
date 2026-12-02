@@ -18,12 +18,20 @@ import Contact from "./pages/Contact";
 import FollowUs from "./pages/FollowUs";
 import Register from "./pages/Register";
 import Login from "./pages/Login";
-import UserDashboard from "./pages/UserDashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Footer from "./components/Footer";
 import { clearLegacyAuthData } from "./utils/auth";
 
+const UserDashboard = lazy(() => import("./pages/UserDashboard"));
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+
+function StudentPreviewLoading() {
+  return (
+    <main className="site-page flex min-h-[50vh] items-center justify-center p-8 text-sm text-[#E9E8F8]/70">
+      Loading the frontend-only student preview…
+    </main>
+  );
+}
 
 function AdminPreviewLoading() {
   return (
@@ -88,7 +96,14 @@ function App() {
             <Route path="/follow-us" element={<FollowUs />} />
             <Route path="/register" element={<Register />} />
             <Route path="/login" element={<Login />} />
-            <Route path="/dashboard-preview" element={<UserDashboard />} />
+            <Route
+              path="/dashboard-preview"
+              element={
+                <Suspense fallback={<StudentPreviewLoading />}>
+                  <UserDashboard />
+                </Suspense>
+              }
+            />
             <Route
               path="/admin-preview"
               element={
@@ -101,7 +116,9 @@ function App() {
               path="/dashboard"
               element={
                 <ProtectedRoute>
-                  <UserDashboard />
+                  <Suspense fallback={<StudentPreviewLoading />}>
+                    <UserDashboard />
+                  </Suspense>
                 </ProtectedRoute>
               }
             />

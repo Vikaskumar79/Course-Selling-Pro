@@ -487,3 +487,32 @@ This phase supersedes the earlier statement in Section 22 that dashboard screens
 - **DEMO ONLY** — All CMS users, student profiles, course/activity metrics, placements, applicants, and records are fictional. Local edits affect only the current browser and do not update a public site or server.
 - **REMAINING FRONTEND ISSUE** — No automated test runner is configured; browser coverage is interactive. A full screen-reader and keyboard accessibility audit remains pending.
 - **COMPLETE** — No commit or push was performed; pre-existing uncommitted changes remain on `main`.
+
+## 25. Phase 6 — Premium Student Learning Portal
+
+### Completed frontend work
+
+- **COMPLETE** — Expanded `/dashboard-preview` into a DEMO / LOCAL PREVIEW student portal with responsive navigation for Overview, My Courses, Learning Room, My Batches, Class Schedule, Assignments & Resources, Certificates, Achievements, Notifications, My Profile, Settings, and Help & Support.
+- **COMPLETE** — Added an overview with fictional learner statistics, course progress, activity, reminders, learning progress, and announcements.
+- **COMPLETE** — Added searchable, filterable, sortable course cards with progress and course-detail preview.
+- **COMPLETE** — Added an interactive Learning Room with expandable modules, lesson selection, previous/next controls, temporary completion toggles, progress indicators, sample video playback, and sample notes. Unavailable sample resources are disclosed rather than represented as uploaded files.
+- **COMPLETE** — Added linked batch and schedule list/calendar views, assignment/resource previews, clearly labelled sample certificate and achievement views, temporary profile/settings controls, and interactive notifications.
+- **COMPLETE** — Student curriculum, lectures, enrollment, instructor, and batch relationships are read from the existing Admin CMS preview model. No second contradictory course/batch dataset was created. Seeded learner and progress records are explicitly fictional.
+- **COMPLETE** — Student progress, profile edits, settings, notification actions, and assignment-preview status are temporary page state. They do not update CMS storage, create an account/session, or write to a server. Existing Admin CMS local preview behavior is preserved.
+- **COMPLETE** — Added scoped light styling for student portal dialogs and layout; lazy loading keeps student and admin preview code in separate production chunks. The existing public pages, Navbar, Footer, and `/dashboard` route protection were not changed for this phase.
+
+### Demo-only limitations and backend requirements
+
+- **DEMO ONLY** — Learner identity, courses, progress, activity, classes, assignments, notifications, certificates, and achievements are sample data. The local preview is not authentication or authorization.
+- **PENDING BACKEND** — Real student-specific enrollment, course delivery, progress persistence, live class links, assignment submission/uploads, certificates and verification, notification delivery, and cross-device profile/preferences require approved services and server-side authorization.
+- **REMAINING FRONTEND ISSUE** — No automated test runner is configured; browser interaction checks were run with the integrated Playwright browser. A full screen-reader and keyboard accessibility audit remains pending.
+
+### Verification
+
+- **COMPLETE** — `npm run lint` exited 0 with 7 existing warnings and no errors. All warnings remain in unrelated existing public components/pages; no student portal file emitted a warning.
+- **COMPLETE** — `npm run build` exited 0. Student and admin dashboards are separate chunks (99.33 kB and 107.50 kB); the main JavaScript chunk is 426.10 kB and no >500 kB chunk warning was emitted.
+- **COMPLETE** — All 12 student sections were navigated at 390, 768, 1024, and 1440 px (48 section/viewport checks) without measured horizontal overflow.
+- **COMPLETE** — Exercised course search/filter/sort/details, lesson selection/progress and previous/next, sample video playback, lesson notes, schedule list/calendar and date selection, resource availability, certificate dialog and Escape, profile/settings, notifications, and mobile sidebar focus/Escape behavior.
+- **COMPLETE** — Login/Register validation and password clearing were rechecked. `/dashboard` remained guarded; the student preview created no auth session or student-interaction storage writes. `/admin-preview` remained operational.
+- **COMPLETE** — Dialog backgrounds were browser-checked as white; course details close through the Learning Room action, and Escape closes the certificate dialog. Sample video reached `readyState=4` without a media error.
+- **COMPLETE** — No backend, database, authentication provider, server API, new dependency, commit, or push was added. Existing unrelated ZIP deletions remain untouched in the worktree.

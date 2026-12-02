@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Menu, X } from "lucide-react";
+import { Bell, ChevronLeft, GraduationCap, Menu, X } from "lucide-react";
 import BrandLogo from "./BrandLogo";
 
 function DashboardLayout({
@@ -10,12 +10,48 @@ function DashboardLayout({
   navigation,
   activeSection,
   onSectionChange,
+  unreadCount = 0,
   children,
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const menuButtonRef = useRef(null);
+  const mobileDialogRef = useRef(null);
+  const activePage = navigation.find((item) => item.id === activeSection);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return undefined;
+    const dialog = mobileDialogRef.current;
+    const menuButton = menuButtonRef.current;
+    const focusableSelector = 'button:not([disabled]), a[href]';
+    dialog?.querySelector(focusableSelector)?.focus();
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setMobileMenuOpen(false);
+        return;
+      }
+      if (event.key !== "Tab" || !dialog) return;
+      const focusable = [...dialog.querySelectorAll(focusableSelector)];
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      menuButton?.focus();
+    };
+  }, [mobileMenuOpen]);
 
   const renderNavigation = (closeMenu = false) => (
-    <nav aria-label={`${badge} preview sections`} className="space-y-1">
+    <nav aria-label="Student portal sections" className="space-y-1">
       {navigation.map(({ id, label, icon: Icon }) => (
         <button
           key={id}
@@ -25,109 +61,135 @@ function DashboardLayout({
             if (closeMenu) setMobileMenuOpen(false);
           }}
           aria-current={activeSection === id ? "page" : undefined}
-          className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold transition ${
+          className={`group flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-extrabold transition ${
             activeSection === id
-              ? "bg-[#FF5A4E] text-[#141B2D]"
-              : "text-[#E9E8F8]/75 hover:bg-[#26334D] hover:text-[#F4F1EA]"
+              ? "bg-gradient-to-r from-[#FF665B] to-[#F39A88] text-[#291C2B] shadow-[0_8px_24px_rgba(255,102,91,.18)]"
+              : "text-[#E9E8F8]/75 hover:bg-white/[.08] hover:text-white"
           }`}
         >
-          <Icon size={17} aria-hidden="true" />
-          {label}
+          <Icon size={17} aria-hidden="true" className={activeSection === id ? "text-[#291C2B]" : "text-[#9DB7E4] group-hover:text-[#FFB0A1]"} />
+          <span>{label}</span>
+          {activeSection === id && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#743A50]" aria-hidden="true" />}
         </button>
       ))}
     </nav>
   );
 
+  const closeMobileMenu = () => setMobileMenuOpen(false);
+
   return (
-    <main className="site-page min-h-[calc(100vh-3.5rem)] text-[#F4F1EA]">
+    <main className="site-page student-portal-shell min-h-[calc(100vh-3.5rem)] bg-[#F4F4FA] text-[#17243D]">
+      <a href="#student-portal-content" className="sr-only z-[120] rounded-lg bg-white px-4 py-3 text-sm font-bold text-[#17243D] focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
+        Skip to portal content
+      </a>
       <div className="flex min-h-[calc(100vh-3.5rem)]">
-        <aside className="hidden w-64 shrink-0 border-r border-[#8DB9F0]/15 bg-[#10192B]/90 px-4 py-6 lg:block">
-          <Link to="/" aria-label="Skill Up home" className="mb-7 inline-flex">
+        <aside className="sticky top-0 hidden h-screen w-[272px] shrink-0 flex-col border-r border-white/10 bg-[#10192B] px-4 py-5 text-white lg:flex">
+          <Link to="/" aria-label="Skill Up home" className="mb-6 inline-flex px-2">
             <BrandLogo compact />
           </Link>
-          <p className="mb-4 rounded-lg border border-[#F5B69E]/30 bg-[#F5B69E]/10 px-3 py-2 text-[10px] font-black uppercase tracking-[0.14em] text-[#F5B69E]">
-            {badge} · Demo preview
-          </p>
+          <div className="mb-5 rounded-2xl border border-[#F5B69E]/20 bg-gradient-to-br from-[#1A2947] to-[#211D35] p-4">
+            <p className="text-[9px] font-black uppercase tracking-[.17em] text-[#FFB0A1]">Student portal</p>
+            <p className="mt-1 text-[10px] leading-4 text-white/60">DEMO / LOCAL PREVIEW</p>
+            <div className="mt-4 flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#FF665B] to-[#F2AE9A] text-xs font-black text-[#291C2B]">
+                SU
+              </span>
+              <div>
+                <p className="text-xs font-extrabold">Sample learner</p>
+                <p className="mt-0.5 text-[9px] text-white/55">No account session</p>
+              </div>
+            </div>
+          </div>
+          <p className="mb-2 px-3 text-[9px] font-black uppercase tracking-[.18em] text-[#8DB9F0]/65">Your workspace</p>
           {renderNavigation()}
-          <div className="mt-8 rounded-xl border border-[#8DB9F0]/20 bg-[#1A2338] p-3 text-xs leading-5 text-[#E9E8F8]/65">
-            Sample content only. No account session, live records, or server
-            actions are connected.
+          <div className="mt-auto space-y-3 border-t border-white/10 pt-4">
+            <p className="rounded-xl border border-[#8DB9F0]/15 bg-white/[.04] px-3 py-3 text-[10px] leading-5 text-[#E9E8F8]/60">
+              Fictional learner records only. Progress and preferences stay temporary and local to this page.
+            </p>
+            <Link to="/" className="flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-[10px] font-bold text-[#E9E8F8]/70 hover:bg-white/[.07] hover:text-white">
+              <ChevronLeft size={14} aria-hidden="true" /> Back to public site
+            </Link>
           </div>
         </aside>
 
         {mobileMenuOpen && (
-          <div className="fixed inset-0 z-[70] lg:hidden">
-            <button
-              type="button"
-              aria-label="Close preview navigation"
-              onClick={() => setMobileMenuOpen(false)}
-              className="absolute inset-0 h-full w-full bg-black/65"
-            />
-            <aside className="relative h-full w-[min(19rem,85vw)] overflow-y-auto border-r border-[#8DB9F0]/20 bg-[#10192B] p-5 shadow-2xl">
-              <div className="mb-6 flex items-center justify-between">
-                <Link
-                  to="/"
-                  aria-label="Skill Up home"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  <BrandLogo compact />
-                </Link>
-                <button
-                  type="button"
-                  aria-label="Close preview navigation"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="rounded-lg p-2 text-[#E9E8F8] hover:bg-[#26334D]"
-                >
-                  <X size={20} />
+          <div className="fixed inset-0 z-[90] lg:hidden">
+            <button type="button" aria-label="Close student portal navigation" onClick={closeMobileMenu} className="absolute inset-0 h-full w-full bg-[#071020]/70 backdrop-blur-sm" />
+            <aside
+              ref={mobileDialogRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Student portal navigation"
+              className="relative flex h-full w-[min(21rem,88vw)] flex-col overflow-y-auto bg-[#10192B] p-5 text-white shadow-2xl"
+            >
+              <div className="mb-5 flex items-center justify-between gap-3">
+                <Link to="/" aria-label="Skill Up home" onClick={closeMobileMenu}><BrandLogo compact /></Link>
+                <button type="button" aria-label="Close student portal navigation" onClick={closeMobileMenu} className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 text-white hover:bg-white/10">
+                  <X size={18} />
                 </button>
               </div>
-              <p className="mb-4 rounded-lg border border-[#F5B69E]/30 bg-[#F5B69E]/10 px-3 py-2 text-[10px] font-black uppercase tracking-[0.14em] text-[#F5B69E]">
-                {badge} · Demo preview
-              </p>
+              <div className="mb-5 rounded-2xl border border-[#F5B69E]/20 bg-gradient-to-br from-[#1A2947] to-[#211D35] p-4">
+                <p className="text-[9px] font-black uppercase tracking-[.17em] text-[#FFB0A1]">DEMO / LOCAL PREVIEW</p>
+                <p className="mt-1 text-[10px] leading-4 text-white/60">Fictional student data · no authentication</p>
+              </div>
               {renderNavigation(true)}
-              <p className="mt-6 text-xs leading-5 text-[#E9E8F8]/65">
-                Sample content only. No account session, live records, or
-                server actions are connected.
-              </p>
+              <Link to="/" onClick={closeMobileMenu} className="mt-5 flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-[10px] font-bold text-[#E9E8F8]/70 hover:bg-white/[.07] hover:text-white">
+                <ChevronLeft size={14} aria-hidden="true" /> Back to public site
+              </Link>
             </aside>
           </div>
         )}
 
-        <section className="min-w-0 flex-1">
-          <header className="border-b border-[#8DB9F0]/15 bg-[#141B2D]/85 px-4 py-4 backdrop-blur md:px-8">
-            <div className="mx-auto flex max-w-[1440px] items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <header className="sticky top-0 z-30 border-b border-[#E5E6EE] bg-white/95 px-3 py-3 shadow-[0_4px_18px_rgba(28,38,64,.04)] backdrop-blur sm:px-5 lg:px-8">
+            <div className="mx-auto flex max-w-[1500px] items-center gap-3">
               <button
+                ref={menuButtonRef}
                 type="button"
-                aria-label="Open preview navigation"
+                aria-label="Open student portal navigation"
                 aria-expanded={mobileMenuOpen}
+                aria-haspopup="dialog"
                 onClick={() => setMobileMenuOpen(true)}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#8DB9F0]/25 text-[#F4F1EA] hover:bg-[#26334D] lg:hidden"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DADCE8] text-[#34415B] hover:border-[#D95056] hover:text-[#B94248] lg:hidden"
               >
-                <Menu size={19} />
+                <Menu size={19} aria-hidden="true" />
               </button>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[10px] font-black uppercase tracking-[0.16em] text-[#F5B69E]">
-                  {badge} dashboard · frontend-only preview
-                </p>
-                <h1 className="mt-1 truncate text-lg font-black sm:text-xl">
-                  {title}
-                </h1>
-                <p className="hidden text-xs text-[#E9E8F8]/60 sm:block">
-                  {description}
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[9px] font-black uppercase tracking-[.16em] text-[#B94248]">Student portal · DEMO / LOCAL PREVIEW</span>
+                  <span className="hidden h-1 w-1 rounded-full bg-[#B7BDCA] sm:inline-block" />
+                  <span className="hidden text-[9px] font-bold text-[#818BA0] sm:inline">{activePage?.label ?? badge}</span>
+                </div>
+                <h1 className="mt-0.5 truncate text-base font-black tracking-tight text-[#17243D] sm:text-lg">{title}</h1>
+                <p className="hidden truncate text-[10px] text-[#7C879B] md:block">{description}</p>
               </div>
-              <Link
-                to="/login"
-                className="shrink-0 rounded-full border border-[#8DB9F0]/35 px-3 py-2 text-xs font-bold text-[#F4F1EA] transition hover:border-[#F5B69E] hover:text-[#F5B69E] sm:px-4"
+              <button
+                type="button"
+                aria-label={`Open notifications${unreadCount ? `, ${unreadCount} unread` : ""}`}
+                onClick={() => onSectionChange("notifications")}
+                className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DADCE8] bg-white text-[#46536B] transition hover:border-[#D95056] hover:text-[#B94248]"
               >
-                Sign-in info
-              </Link>
+                <Bell size={17} aria-hidden="true" />
+                {unreadCount > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#D95056] px-1 text-[8px] font-black text-white">{unreadCount > 9 ? "9+" : unreadCount}</span>}
+              </button>
+              <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#FF665B] to-[#F2AE9A] text-[10px] font-black text-[#291C2B] sm:flex">
+                <GraduationCap size={17} aria-hidden="true" />
+              </div>
             </div>
           </header>
-          <div className="mx-auto w-full max-w-[1440px] p-4 sm:p-6 md:p-8">
+          <section id="student-portal-content" tabIndex={-1} className="mx-auto w-full max-w-[1500px] p-3 sm:p-5 lg:p-8">
+            <div className="mb-5 flex items-start gap-3 rounded-xl border border-[#E9DDF0] bg-white px-3.5 py-3 shadow-[0_5px_18px_rgba(28,38,64,.035)] sm:px-4">
+              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#FFF0ED] text-[#B94248]"><GraduationCap size={15} aria-hidden="true" /></span>
+              <p className="text-[10px] leading-5 text-[#5D6880]">
+                <strong className="font-black text-[#B94248]">DEMO / LOCAL PREVIEW.</strong> Names, courses, classes, progress, and notifications are fictional. Interactions are temporary; no real learner account, service, or server is connected.
+              </p>
+            </div>
             {children}
-          </div>
-        </section>
+          </section>
+          <footer className="border-t border-[#E2E3EB] bg-white px-4 py-4 text-center text-[9px] text-[#8992A4] sm:text-left sm:px-8">
+            Student Learning Portal · fictional frontend preview · <Link to="/login" className="font-bold text-[#59657C] underline decoration-[#DADCE8] underline-offset-2 hover:text-[#B94248]">Authentication is not connected</Link>
+          </footer>
+        </div>
       </div>
     </main>
   );

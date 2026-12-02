@@ -67,6 +67,18 @@ img { max-width: 100%; }
   color: var(--color-pearl-white);
 }
 
+.site-page.student-portal-shell {
+  color-scheme: light;
+  background-color: #F4F4FA;
+  color: #17243D;
+}
+
+.site-page.student-portal-shell dialog {
+  border-color: #E5E6EE;
+  background-color: #FFFFFF;
+  color: #17243D;
+}
+
 .site-page::before {
   position: absolute;
   inset: 0;

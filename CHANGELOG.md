@@ -1,5 +1,14 @@
 # Changelog
 
+## Student Learning Portal
+
+- Expanded `/dashboard-preview` into a responsive DEMO / LOCAL PREVIEW with all 12 student areas, including an interactive Learning Room, linked course/batch schedule, assignments/resources, certificate/achievement previews, notifications, and profile/settings.
+- Reused the Admin CMS course, module, lecture, enrollment, instructor, and batch model. Student interactions stay temporary in page state and do not create authentication sessions or persist progress/profile changes.
+- Added searchable/filterable/sortable course cards, lesson completion and navigation, sample video/notes, schedule list/calendar controls, certificate preview, and responsive keyboard-aware mobile navigation.
+- Kept `/dashboard` protected and `/admin-preview` operational. No backend, database, auth provider, API, or dependency was added; public pages, Navbar, and Footer were not changed.
+- Verified lint and production build. Browser-checked all 12 student sections at 390, 768, 1024, and 1440 px without horizontal overflow, plus the portal interactions and dialog behavior.
+- Remaining backend requirements and interactive-test/accessibility limitations are recorded in `PROJECT_AUDIT_AND_ROADMAP.md`, `IMPLEMENTATION_CHANGELOG.md`, and `runtime-validation-report.md`.
+
 ## Admin CMS preview workspace
 
 - Expanded `/admin-preview` into a responsive 19-section CMS/LMS workspace for courses and curriculum, media previews, schedules, categories, instructors, students, enrollments, engagement, website content, and settings.

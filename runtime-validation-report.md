@@ -93,3 +93,33 @@ This phase adds non-production display routes while keeping the real dashboard r
 - No backend, database, authentication provider, server API, payment/email integration, or real admin authorization was added. `/admin-preview` is publicly reachable and is not a secure role gate; `/admin` remains guarded.
 - No automated test runner is configured. Browser validation was interactive; a full screen-reader and keyboard accessibility audit remains pending.
 - No commit or push was performed. Existing worktree changes remain on `main`.
+
+## Student Learning Portal validation
+
+### Build and lint
+
+| Check | Result | Evidence |
+|---|---|---|
+| Lint | PASS | `npm run lint` exited 0; 7 existing warnings and 0 errors, all in unrelated public files |
+| Production build | PASS | `npm run build` exited 0; student dashboard chunk 99.33 kB, admin dashboard chunk 107.50 kB, main JavaScript chunk 426.10 kB; no chunk-size warning |
+| Automated test suite | NOT CONFIGURED | No project `test` script or installed Playwright test runner; browser checks were interactive |
+
+### Browser behavior and responsive checks
+
+- **PASS** — Navigated all 12 student sections at 390, 768, 1024, and 1440 px (48 section/viewport checks). No horizontal overflow was measured.
+- **PASS** — Course search, status/progress filtering, sorting, course details, and entry to the Learning Room behaved as expected.
+- **PASS** — Learning Room module expand/collapse, lesson selection, previous/next lesson navigation, mark complete/incomplete, progress indicator, and sample notes download were exercised. The configured local sample video loaded (`readyState=4`, no media error); it is disclosed as a sample clip, not a lesson recording.
+- **PASS** — Batch and schedule list/calendar switching, filters/date selection, linked course context, and meeting-link preview disclosures were checked.
+- **PASS** — Assignment/resource availability disclosures, demo certificate preview, certificate-dialog close and Escape behavior, achievements, notification interactions, profile preview/edit controls, preferences, and help navigation were exercised.
+- **PASS** — Mobile sidebar keyboard focus handling, Escape close, and trigger focus restoration worked. Certificate and course-detail dialogs computed to a white background; the course-detail action closed and opened the Learning Room.
+- **PASS** — Login/Register validation and password clearing; `/dashboard` redirect/guard; `/dashboard-preview` access without a fake session; and `/admin-preview` operation were rechecked. No entered password or auth session was persisted, and student actions did not write storage.
+- **PASS** — No browser console or page errors were captured during the final portal checks. Earlier `ERR_ABORTED` video requests occurred when navigating away during loading; an isolated playback check subsequently reached `readyState=4`.
+
+### Scope and remaining limitations
+
+- Student names, enrollment, modules/lectures, class schedule, progress, assignments, notifications, certificates, and achievements are fictional/sample data linked to the existing Admin CMS preview model. `/dashboard-preview` is a public, non-production display demo—not a secure access boundary.
+- Student progress, profile/preferences, notification actions, and assignment-preview status are temporary in-memory state. They do not persist, update CMS records, or reach a server. Existing CMS preview data retains its separate browser-local behavior.
+- Real authentication, learner records, persistent progress/settings, live classes, assignment submission/uploads, notification delivery, and official/verified certificates require a future backend with server-side authorization.
+- A full screen-reader and manual accessibility audit remains pending. Browser checks were interactive; no automated test runner is configured. No new screenshots were captured for this student portal phase.
+- No backend, database, authentication provider, server API, dependency, commit, or push was added. Existing public pages, Navbar, Footer, and protected `/dashboard` behavior were preserved.
+- Work remains uncommitted on `main`; the unrelated pre-existing ZIP deletions in the worktree were not touched.

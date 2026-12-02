@@ -153,3 +153,45 @@ The About reference’s building image is not available in the local assets; the
 - **REMAINING FRONTEND ISSUE** — Browser checks were interactive; the project still has no configured automated test runner. A complete screen-reader/keyboard accessibility audit remains pending.
 - **PENDING BACKEND** — Authentication, server authorization, real records, publishing, uploads, notifications, payments, email, and permanent cross-device storage require future approved backend services and contracts.
 - **COMPLETE** — Existing worktree edits were preserved on `main`; no commit or push was performed.
+
+## Phase 6 — Premium Student Learning Portal
+
+### Completed frontend work
+
+- Replaced the student dashboard placeholder with a responsive, explicitly labelled DEMO / LOCAL PREVIEW portal and working navigation for all 12 requested sections.
+- Added overview learning metrics, fictional activity and reminders; searchable/filterable/sortable enrolled-course cards; linked schedule and batch list/calendar views; assignments/resources; demo certificates and achievements; notifications; profile/settings previews; and help content.
+- Built an interactive Learning Room with CMS-backed course/module/lecture relationships, expandable modules, lesson selection, sample video playback, previous/next navigation, temporary lesson completion, progress, and sample notes. Missing videos/resources are presented as unavailable previews instead of being claimed as real assets.
+- Uses the existing Admin CMS course, curriculum, enrollment, instructor, and batch data model; no separate duplicate student course/batch catalogue was added. Updated the existing sample curriculum and a fictional learner's sample completed-lecture IDs through the CMS model's versioned migration while preserving existing CMS records.
+- Progress, profile edits, preferences, notification actions, and assignment-preview actions remain in React page state. They are not written to Admin CMS storage, credentials, or a server.
+- Restored/rebuilt the responsive student dashboard layout with labelled mobile navigation and accessibility focus handling. Added a student-only light surface style for native dialogs. Student dashboard code is lazy-loaded; existing protected `/dashboard`, Admin CMS preview, public pages, Navbar, and Footer behavior remain intact.
+
+### Files changed
+
+- `src/App.jsx`
+- `src/components/DashboardLayout.jsx`
+- `src/components/student/StudentPortalViews.jsx`
+- `src/components/student/StudentSchedule.jsx`
+- `src/data/adminCmsData.js`
+- `src/index.css`
+- `src/pages/UserDashboard.jsx`
+- `src/utils/studentSchedule.js`
+- `PROJECT_AUDIT_AND_ROADMAP.md`
+- `IMPLEMENTATION_CHANGELOG.md`
+- `CHANGELOG.md`
+- `runtime-validation-report.md`
+
+### Demo-only limitations and future backend work
+
+- All student identity and learning records are fictional demo data. `/dashboard-preview` is public display-only and is not secure authorization; `/dashboard` remains protected.
+- Student-page interactions are temporary and do not persist or update the Admin CMS or server. The existing Admin CMS preview continues to use its own browser-local demo store.
+- Real authentication, enrollments, learner-specific records, persistent progress/profile settings, live class links, assignment submissions, file uploads, notifications, and official certificates require future backend services and trusted server-side authorization.
+
+### Verification
+
+- `npm run lint` — passed, exit code 0; 7 warnings remain in unrelated existing files, 0 errors.
+- `npm run build` — passed, exit code 0; student dashboard chunk 99.33 kB, admin dashboard chunk 107.50 kB, main JavaScript chunk 426.10 kB; no chunk-size warning.
+- Browser-tested all 12 student sections at 390, 768, 1024, and 1440 px (48 checks), with no measured horizontal overflow.
+- Exercised search/filter/sort/details, lesson selection/completion/navigation, the sample video and notes, calendar/list controls, empty/unavailable resource states, certificate dialog close/Escape, profile/settings, notifications, and mobile sidebar keyboard focus.
+- Verified Login/Register do not persist entered passwords, `/dashboard` stays guarded, student actions do not create auth/session storage, and the admin preview remains usable. Dialog surfaces are white; video loaded to `readyState=4` with no media error.
+- Browser checks were interactive; the project has no configured automated test runner. A complete screen-reader audit remains pending.
+- No backend, database, auth provider, API, dependency, commit, or push was added. No public page, Navbar, or Footer was changed for this phase.
