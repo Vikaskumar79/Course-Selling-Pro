@@ -2,7 +2,7 @@
 
 **Audit scope:** The initial project audit was read-only. A later implementation phase changed the application files listed in Section 20; that section supersedes baseline findings where noted. No private configuration values were read.
 
-**Continuation verification:** 1 December 2026. Current source and browser behavior were checked again; see Sections 9, 10, 16, and 20 for the latest evidence. No Git metadata is available in this workspace.
+**Phase 3 status:** The Git repository is `main` at `4beb1ef29433bd7d9dcdd700a7111d5168280211`; the initial Phase 3 check found the worktree clean and aligned with `origin/main`. Phase 3 changes are local and uncommitted. See Section 22 for the latest auth/dashboard evidence; earlier phase sections are retained as historical context.
 
 **Status key:** `COMPLETE` = directly inspected or verified; `NEEDS IMPROVEMENT` = present but discrepant or incomplete; `PENDING` = requires an approved implementation or a source-of-truth decision; `BROKEN` = a concrete defect is evidenced; `NOT VERIFIED` = cannot be confirmed from the inspected source or safe runtime checks.
 
@@ -118,10 +118,10 @@ The current working-tree inventory is shown below. Generated `node_modules/` and
 | `/placements/:id` | `OpportunityDetail.jsx` in placement mode; unknown IDs show a not-found page | COMPLETE |
 | `/contact` | `Contact.jsx` | COMPLETE |
 | `/follow-us` | `FollowUs.jsx` | NEEDS IMPROVEMENT |
-| `/register` | `Register.jsx`; local-only demo registration, not secure | BROKEN |
-| `/login` | `Login.jsx`; local-only demo sign-in, not secure | BROKEN |
-| `/dashboard` | `UserDashboard.jsx`, guarded only by client-side local-storage state | BROKEN |
-| `/admin` | `AdminDashboard.jsx`, guarded only by client-side local-storage state | BROKEN |
+| `/register` | `Register.jsx`; frontend validation only, account creation explicitly unavailable | NEEDS IMPROVEMENT |
+| `/login` | `Login.jsx`; frontend validation only, authentication/password recovery explicitly unavailable | NEEDS IMPROVEMENT |
+| `/dashboard` | `ProtectedRoute` unconditionally redirects to Login; dashboard data is unavailable | NEEDS IMPROVEMENT |
+| `/admin` | `ProtectedRoute` unconditionally redirects to Login; admin data/actions are unavailable | NEEDS IMPROVEMENT |
 | `*` | Redirects to `/` | COMPLETE |
 
 **COMPLETE** — The 15 explicit routes were checked at four viewport widths. Unauthenticated `/dashboard` and `/admin` redirected to `/login`; an unknown path redirects to `/`. All six known course IDs and all four known opportunity IDs resolve; unknown course and opportunity IDs show explicit not-found pages. These client-side guards are not security controls.
@@ -135,7 +135,7 @@ There are **13 page component files** and **6 files under `src/components/`**.
 | `Navbar.jsx` | Shared sticky navigation, auth-dependent actions, responsive menu with `aria-expanded`, and hash links. Testimonials and FAQs navigate to real Home targets. | COMPLETE |
 | `Footer.jsx` | Shared footer with brand, quick links, programs, contacts, social links, and legal links. Keep its content, structure, and functionality intact. | COMPLETE |
 | `BrandLogo.jsx` | Uses the existing Skill Up wave mark, consistent with the shared Navbar/Footer branding. | COMPLETE |
-| `ProtectedRoute.jsx` | Client-side role check using `getAuthSession()` from local storage; not secure authorization. | BROKEN |
+| `ProtectedRoute.jsx` | Fails closed and redirects to Login until a real authentication service exists; not a substitute for server authorization. | NEEDS IMPROVEMENT |
 | `PageScrollShowcase.jsx` | Scroll overview component; no import/reference from the active app was found. | NEEDS IMPROVEMENT |
 | `BundleCard.jsx` | Zero-byte file; no import/reference found. | BROKEN |
 
@@ -148,7 +148,7 @@ There are **13 page component files** and **6 files under `src/components/`**.
 - **COMPLETE** — Training modules with supported matching course data link to valid records; modules without a sound mapping link to the course catalogue. Home’s four marketing cards also link to the catalogue because their titles are not canonical course records.
 - **NEEDS IMPROVEMENT** — Coupon, profile, access-gate, and session state use `localStorage`; they are not server-backed.
 - **COMPLETE** — Contact, opportunity application, course enrollment, and bundle-selection flows now state that nothing was sent, uploaded, charged, or ordered. These do not connect to a backend.
-- **NEEDS IMPROVEMENT** — Profile and coupon changes are browser-local demos; password changes cannot be completed without an approved service.
+- **NEEDS IMPROVEMENT** — Profile/admin coupon mutations are now disabled; remaining selection and checkout previews are frontend-only. Password changes require an approved service.
 - **NOT VERIFIED** — Actual data persistence, successful payments, sent enquiries/applications, and production authentication cannot be tested from this frontend alone.
 
 ## 6. Reference Image Analysis
@@ -188,10 +188,10 @@ The requested palette is defined in `src/index.css` and reused throughout page c
 | `src/pages/OpportunityDetail.jsx` | Known records resolve and unknown IDs show not-found. Application notice says it was not sent and the selected resume was not uploaded. | NEEDS IMPROVEMENT |
 | `src/pages/Contact.jsx` | Contact details, decorative location card, social shortcuts, and required enquiry form. Submission explicitly says no message was sent; there is no map service or contact backend. | NEEDS IMPROVEMENT |
 | `src/pages/FollowUs.jsx` | Locked/unlocked states controlled by `?access=allowed` or a local-storage flag; displayed social URLs are generic platform homepages. This is not a secure access-control feature. | BROKEN |
-| `src/pages/Login.jsx` | Client-side demo sign-in/reset still writes browser storage and can create an admin-role session without server authentication. Warnings and success text identify the local demo. | BROKEN |
-| `src/pages/Register.jsx` | Client-side demo registration still stores credentials in browser storage and assigns the admin role. Warning/success text identify that it is not server registration. | BROKEN |
-| `src/pages/UserDashboard.jsx` | Profile saves to this browser only. Password change now reports unavailable and does not claim a change. Dashboard contents are demo data. | BROKEN |
-| `src/pages/AdminDashboard.jsx` | Coupon CRUD is browser-local only; the UI now labels it as a demo and reports local-storage save errors. No server-side admin console exists. | BROKEN |
+| `src/pages/Login.jsx` | Sign-in and password recovery are explicitly unavailable; no browser session or password update is created. | NEEDS IMPROVEMENT |
+| `src/pages/Register.jsx` | Frontend validation only; submission does not save credentials, create an account, or grant a role. | NEEDS IMPROVEMENT |
+| `src/pages/UserDashboard.jsx` | Displays backend-required states without fabricated profile, enrollment, progress, placement, or password data. | NEEDS IMPROVEMENT |
+| `src/pages/AdminDashboard.jsx` | Displays backend-required states; browser-local coupon CRUD and admin controls have been removed. | NEEDS IMPROVEMENT |
 
 ## 9. Functionality Audit
 
@@ -214,8 +214,8 @@ The requested palette is defined in `src/index.css` and reused throughout page c
 | Opportunity application | A known listing accepted valid form fields; submit said the application was not sent and the resume was not uploaded. | COMPLETE |
 | Course enrollment | Known course enrollment displayed that checkout is not connected and no order was placed. | COMPLETE |
 | Bundle checkout | Proceed action displayed a local price/selection preview and said checkout is disconnected and no order was placed. No payment occurred. | COMPLETE |
-| Login/Register | Source and browser warnings identify the flow as local/demo-only. Credential submission was not exercised; the source still stores plaintext password and grants admin locally. | NOT VERIFIED |
-| Dashboard profile/password and coupon management | Source review confirms profile/coupon state is browser-local. Password change reports unavailable and does not claim an update. Authenticated flows were not exercised. | NEEDS IMPROVEMENT |
+| Login/Register (pre-Phase 3 baseline) | Previously stored plaintext passwords and granted client-side admin sessions; these paths have since been disabled. See Section 22 for current verification. | RESOLVED FOR THE FRONTEND |
+| Dashboard profile/password and coupon management | Dashboard profile and admin coupon mutations were removed. Authenticated backend flows remain unavailable; see Section 22. | NEEDS IMPROVEMENT |
 | Footer links | Internal destinations and mailto/tel links are present. External social destinations were not opened; legal labels route to About and Contact rather than dedicated legal pages. | NEEDS IMPROVEMENT |
 
 ## 10. Responsive Design Audit
@@ -227,8 +227,8 @@ The requested palette is defined in `src/index.css` and reused throughout page c
 
 ## 11. Existing Bugs and Issues
 
-1. **BROKEN — Critical authentication flaw:** `src/pages/Login.jsx` creates an admin session when the supplied email is not registered, because only a matched account with a mismatched password is rejected. `src/pages/Register.jsx` and `src/utils/auth.js` also assign the admin role to every registering user. All checks are client-side and `src/utils/auth.js` stores the submitted password in local storage as plaintext. Do not treat this as production authentication.
-2. **BROKEN — Student dashboard flow:** `ProtectedRoute` requires a student role for `/dashboard`, while Login/Register create admin sessions. Profile data is browser-local. Password changes are unavailable and now say nothing changed; no server service exists.
+1. **RESOLVED FOR THE FRONTEND — Critical authentication flaw disabled:** Login/Register no longer write credentials or create sessions; legacy auth keys are removed on app startup. Authentication itself remains unavailable until a trusted backend is configured.
+2. **RESOLVED FOR THE FRONTEND — Dashboard exposure:** `ProtectedRoute` no longer trusts browser roles and redirects all dashboard/admin requests to Login. Student/admin functionality still needs a backend and server-side authorization.
 3. **RESOLVED — Course route identity:** Supported module links use existing IDs; unsupported matches use the catalogue. Unknown course IDs show a not-found page. The four Home category cards use `/courses` because their titles are not canonical records.
 4. **RESOLVED — Home anchor:** `Home.jsx` defines `#testimonials`; desktop and mobile Navbar navigation were exercised.
 5. **RESOLVED / PENDING — Submission semantics:** Contact, application, enrollment, and bundle messages explicitly say no submission/order/upload occurred. Actual service integrations remain pending.
@@ -236,7 +236,7 @@ The requested palette is defined in `src/index.css` and reused throughout page c
 7. **NEEDS IMPROVEMENT — About asset mismatch:** No local building image was found; `About.jsx` uses a trainer cutout where the reference shows the building.
 8. **NEEDS IMPROVEMENT — External image dependency:** External company-logo URLs remain in the static data, but are not rendered by the listing. The banner now uses the supplied local office image. External destinations were not opened.
 9. **NEEDS IMPROVEMENT — Misleading legal destinations:** Footer “Privacy Policy” links to `/about`; “Terms & Conditions” links to `/contact`.
-10. **NEEDS IMPROVEMENT — Accessibility:** Mobile menu exposes `aria-expanded`; form labels are not consistently programmatically associated. Dedicated keyboard/screen-reader review remains pending.
+10. **NEEDS IMPROVEMENT — Accessibility:** Mobile menu exposes `aria-expanded`; Login/Register fields now have associated labels and accessible password toggles. Dedicated keyboard/screen-reader review remains pending.
 11. **RESOLVED — Brand consistency:** `BrandLogo.jsx` uses the Skill Up wave mark on Login/Register.
 12. **NEEDS IMPROVEMENT — Unsupported copy/data:** Placement statistics/partners, several testimonials, and course-card claims are hardcoded rather than sourced from verified project data.
 13. **NEEDS IMPROVEMENT — Empty/unused scaffolding:** `api.js`, `AuthContext.jsx`, and `BundleCard.jsx` are empty; `App.css` and `PageScrollShowcase.jsx` appear unused.
@@ -292,7 +292,7 @@ The following items remain pending and require approved service/data contracts:
 - **PENDING** — Validate real form delivery, authenticated student/admin flows, payment, and resume upload after an approved backend/source-of-truth is defined.
 - **PENDING** — Test 320 px phones and keyboard-only/screen-reader flows.
 - **PENDING** — Verify legal/social destinations, production deployment, and external services with the relevant owners.
-- **NOT VERIFIED** — Item-for-item Footer comparison against a baseline is unavailable without Git history; Footer source was not modified in this work.
+- **COMPLETE** — `src/components/Footer.jsx` is unchanged from the committed Phase 3 baseline.
 
 ## 17. Completed Work
 
@@ -312,13 +312,13 @@ The following items remain pending and require approved service/data contracts:
 
 ## 19. Risks and Dependencies
 
-- **BROKEN — High risk:** Login/Register create client-side admin sessions, store plaintext passwords, and do not authenticate against a server. A prominent warning does not make this safe or suitable for real admin data.
-- **NEEDS IMPROVEMENT — High risk:** Profile/coupon behavior is browser-local. Password change, applications, contact, checkout, and payment are unavailable.
+- **RESOLVED FOR THE FRONTEND — High risk reduced:** Login/Register no longer create sessions or persist credentials; protected pages fail closed. No secure authentication service exists, so production account access remains blocked.
+- **NEEDS IMPROVEMENT — High risk:** No backend can serve profile, course progress, applications, contact, checkout, payments, or admin coupon management. Frontend previews are not server persistence.
 - **NEEDS IMPROVEMENT:** Course category/module records do not all map one-to-one to canonical course records; unsupported matches use the catalogue fallback.
 - **NEEDS IMPROVEMENT:** Exact reference matching depends on a building image and course-specific imagery not found in the active local assets.
 - **NOT VERIFIED:** External image URLs may be unavailable or blocked; provide approved local replacements if reliability is required.
 - **NOT VERIFIED:** Backup ZIP archives were inventoried but not extracted or compared with the current working tree.
-- **NOT VERIFIED:** The workspace is not a Git repository, so a baseline diff and independent change-history check were unavailable.
+- **COMPLETE** — Git repository, branch, remote alignment, and initial clean worktree were checked at Phase 3 start. Phase 3 work remains uncommitted.
 
 ## 20. Phase 2 Implementation and Verification Update
 
@@ -340,7 +340,7 @@ This update supersedes earlier baseline statuses for the changed behavior and st
 
 `src/index.css`, `src/App.jsx`, `src/components/Navbar.jsx`, `src/components/BrandLogo.jsx`, `src/pages/Home.jsx`, `src/pages/About.jsx`, `src/pages/Courses.jsx`, `src/pages/CourseDetail.jsx`, `src/pages/OpportunityDetail.jsx`, `src/pages/Contact.jsx`, `src/pages/Services.jsx`, `src/pages/Login.jsx`, `src/pages/Register.jsx`, `src/pages/FollowUs.jsx`, `src/pages/UserDashboard.jsx`, `src/pages/AdminDashboard.jsx`, and `src/pages/InternshipsAndPlacements.jsx`.
 
-**COMPLETE** — `src/components/Footer.jsx` was not modified. The workspace is not a Git repository, so a baseline file diff/hash could not be produced.
+**COMPLETE** — `src/components/Footer.jsx` was not modified; the Phase 3 diff confirms it remains unchanged.
 
 ### Verification evidence
 
@@ -359,7 +359,7 @@ Screenshot files are in `screenshots/`: `home-desktop.png`, `home-mobile.png`, `
 
 ### Remaining risks and pending work
 
-- **BROKEN** — Client-side authentication still stores credentials in browser storage and does not provide secure authorization. UI warnings are not a security fix.
+- **RESOLVED FOR THE FRONTEND** — Client-side credential storage/session creation has been removed. The frontend remains unauthenticated until a trusted backend is configured.
 - **PENDING** — Define and connect approved backend services before treating login, registration, contact, applications, enrollment, or bundle actions as completed transactions.
 - **PENDING** — Confirm factual testimonials, ratings, placement claims, contact details, and external destinations.
 - **PENDING** — Supply the missing About building image and course-specific source imagery if stricter asset matching is required.
@@ -384,6 +384,106 @@ Screenshot files are in `screenshots/`: `home-desktop.png`, `home-mobile.png`, `
 - **COMPLETE** — Refreshed screenshots: `screenshots/home-desktop.png`, `screenshots/home-mobile.png`, `screenshots/courses-desktop.png`, `screenshots/login-desktop.png`, and `screenshots/login-mobile.png`. Other existing screenshot files are listed in Section 20.
 - **NOT VERIFIED** — The browser smoke pass did not submit credentials, perform admin actions, or simulate persistence against a server. No test accounts or backend are configured.
 - **NOT VERIFIED** — `npm run` exposes no automated test script and `package.json` has no Playwright dependency. No project test runner was added solely for this continuation.
-- **NOT VERIFIED** — Workspace has no Git metadata, so a baseline diff cannot independently prove the complete set of modified files or compare Footer bytes. Footer was not modified in this continuation.
+- **COMPLETE** — Git metadata is available; the initial Phase 3 baseline was clean. Footer is absent from the Phase 3 diff.
 
 The continuation results are also recorded in `CHANGELOG.md` and `IMPLEMENTATION_CHANGELOG.md`.
+
+## 22. Phase 3 — Authentication and Dashboard Safety
+
+### Backend inspection
+
+- **COMPLETE** — No authentication provider or active backend is configured in the inspected source. `src/context/AuthContext.jsx` and `src/services/api.js` are empty; no Supabase/Firebase/Auth0 client or active API usage was found. Private environment files were not read.
+- **PENDING** — Select and configure an approved identity provider/backend and server API. Required capabilities include secure account creation/sign-in, session refresh/expiry/logout, password reset, server-verified roles, and authorization on every protected API operation.
+- **PENDING** — Define backend contracts and authorization for profile/account settings, enrollments/progress, applications/placements, course management, users, and coupons. Payment, contact, and upload workflows also need their own approved service contracts.
+- **PENDING** — Provider-specific environment variable names, callback URLs, and API routes cannot be specified until the provider and deployment origins are selected. Keep any server/service-role/database secrets exclusively on the backend; never expose them through Vite `VITE_*` variables or commit them.
+
+### Changes made
+
+- **COMPLETE** — `src/utils/auth.js` now removes the known legacy browser-auth keys (`sa_registered_users`, `sa_auth_session`, `sa_current_user`, `sa_is_admin`, `sa_student_user`) on app startup. It does not read or migrate plaintext passwords; cleanup failures are logged.
+- **COMPLETE** — `src/components/ProtectedRoute.jsx` fails closed by redirecting dashboard routes to Login with an unavailable notice. It does not accept a browser-stored role. This is a safe frontend gate, not server-side authorization.
+- **COMPLETE** — `src/components/Navbar.jsx` no longer trusts local browser session/role data or presents a fake dashboard/logout state. Public navigation and Login/Register links remain.
+- **COMPLETE** — `src/pages/Login.jsx` no longer reads user credentials, creates sessions, or changes passwords. It retains frontend form validation, reports sign-in/recovery unavailable, clears the attempted password after submission, and associates form labels with their inputs.
+- **COMPLETE** — `src/pages/Register.jsx` no longer persists credentials, creates an account/session, assigns roles, or redirects to a dashboard. It retains frontend validation, reports that no account was created, clears the attempted password after submission, and uses accessible labels.
+- **COMPLETE** — `src/pages/UserDashboard.jsx` contains no fabricated profile, enrollment, progress, application, or password data/actions; it presents backend-required states and public navigation.
+- **COMPLETE** — `src/pages/AdminDashboard.jsx` no longer loads local user/admin session data or exposes local coupon CRUD. It presents backend-required states without admin controls or data.
+- **COMPLETE** — `src/App.jsx` no longer passes client role labels to the route gate; public routes and the shared Footer remain in place.
+
+### Current security posture and limitations
+
+- **RESOLVED FOR THE FRONTEND** — The previous localStorage plaintext-password flow, self-granted admin role, and browser-trusted protected-route access have been disabled.
+- **PENDING** — There is no working sign-in, registration, logout, password reset, secure session, real protected dashboard, or server-side admin authorization until a backend is selected and implemented.
+- **PENDING** — Production security requires authorization at the API boundary, server-verified role assignment, secure session lifecycle (for example provider-managed sessions or appropriately protected cookies), validation/rate limits, and documented origin/CSRF policy as appropriate to the chosen provider. Never grant roles from public form fields or client-controlled storage.
+- **NOT VERIFIED** — Expired-session behavior, provider logout, server authorization, and password recovery cannot be exercised without an authentication provider.
+
+### Verification
+
+- **COMPLETE** — `npm run build` exited 0.
+- **COMPLETE** — `npm run lint` exited 0 with 7 warnings and no errors. Warnings are limited to existing files `src/components/Footer.jsx`, `src/pages/About.jsx`, `src/pages/OpportunityDetail.jsx`, `src/pages/FollowUs.jsx`, `src/pages/CourseDetail.jsx`, and `src/pages/InternshipsAndPlacements.jsx`; no Phase 3 auth/dashboard file emitted a warning.
+- **COMPLETE** — Browser checks used Node.js 22.23.1 and the integrated Playwright browser. Login and Register were checked at 390, 768, 1024, and 1440 px with no horizontal overflow.
+- **COMPLETE** — With dummy `.invalid` values, Login and Register displayed unavailable notices, did not navigate to a dashboard, cleared password fields after submit, and created no recognized auth localStorage keys. Password recovery explicitly reported unavailable/no change. No browser console or page errors occurred during these form flows.
+- **COMPLETE** — Seeded fake admin/session keys did not bypass `/dashboard` or `/admin`; both redirected to Login at all four tested widths (8 route/viewport checks). A reload removed all five recognized legacy auth keys.
+- **NOT VERIFIED** — Real login, registration, logout/session expiry, password reset, server-side role authorization, and authenticated dashboard flows cannot be tested because no provider/backend or test account exists. Logout is unavailable because no session is created.
+- **NOT VERIFIED** — No screenshots were refreshed for this phase. The existing screenshots do not represent an authenticated dashboard; no test credentials or backend exist.
+- **NOT VERIFIED** — `package.json` has no automated test script and no Playwright dependency. Browser checks were executed interactively; no persistent automated test suite was added.
+- **COMPLETE** — No real credentials were used; only dummy `.invalid` addresses were entered. Docker is unavailable (not installed), but this client-only validation does not require Docker.
+- **COMPLETE** — The browser flow, command results, environment, and limitations are recorded in `runtime-validation-report.md`.
+
+## 23. Phase 4 — Frontend Dashboard Preview Completion
+
+This phase supersedes the earlier statement in Section 22 that dashboard screens only show backend-required placeholders. The existing guarded `/dashboard` and `/admin` routes remain unavailable without secure authentication; separate preview routes are available for reviewer walkthroughs.
+
+### Completed frontend work
+
+- **COMPLETE** — Added `/dashboard-preview` and `/admin-preview` entry points linked from Login and Register. They render demo-only pages without creating, storing, or implying an authenticated session.
+- **COMPLETE** — Student preview includes an overview/welcome, fictional course cards and progress, learning statistics, activity timeline, reminder, illustrative non-official certificate samples, a fictional profile, and temporary settings controls.
+- **COMPLETE** — Admin preview includes sample overview metrics, course/student/application/coupon tables, recent activity, search, status filters, pagination, sample-record preview actions, and temporary in-memory coupon status toggles.
+- **COMPLETE** — Shared responsive dashboard shell supports working desktop and mobile sidebar navigation. Every preview has persistent non-production/sample-data disclosure.
+- **COMPLETE** — Login/Register have labelled preview links, email/password input validation, show/hide controls, password confirmation, frontend-only loading/informational states, and a recovery form that explicitly says no reset request was sent.
+- **COMPLETE** — Password and confirmation fields are cleared after valid form-preview submission. No entered password or demo session was persisted.
+- **COMPLETE** — The admin overview grid was constrained to prevent its course table from causing mobile horizontal overflow.
+- **COMPLETE** — No backend, database, authentication provider, server API, dependency, or real admin authorization was added. Existing `src/components/Footer.jsx` content and behavior remain unchanged; Navbar was not modified during this phase.
+
+### Demo-only behavior and backend work still required
+
+- **DEMO ONLY** — All student identities, course enrollments/progress, reminders, activity, certificates, admin metrics, course/student/application records, and coupon codes are fictional sample data.
+- **DEMO ONLY** — Student settings and coupon status controls update only temporary page state. No data is saved across reload/navigation or sent to a server.
+- **PENDING BACKEND** — Secure account creation/sign-in, password recovery, identity/session lifecycle, server-side authorization, real student/profile/progress/certificate data, real administrative operations, enrollment, placement workflows, and coupon validation.
+- **SECURITY LIMITATION** — Preview URLs are publicly reachable display routes, not authorization. The production dashboard paths remain guarded, but server authorization is required before real protected data/actions exist.
+
+### Verification and remaining frontend issues
+
+- **COMPLETE** — `npm run build` passed.
+- **COMPLETE** — `npm run lint` exited 0 with 7 existing warnings and no errors; warnings are in unrelated `About.jsx`, `CourseDetail.jsx`, `FollowUs.jsx`, `InternshipsAndPlacements.jsx`, `OpportunityDetail.jsx`, and `Footer.jsx`.
+- **COMPLETE** — Login, Register, Student Preview, and Admin Preview checked at 390, 768, 1024, and 1440 px; all 6 student sections and 6 admin sections were navigated at each width with no measured horizontal overflow.
+- **COMPLETE** — Login/Register unavailable states, password confirmation mismatch, password clearing, forgot-password message, no storage writes, sidebar navigation, search, filters, pagination, certificate preview, temporary settings/coupon controls, sample record action, and protected-route behavior were exercised.
+- **COMPLETE** — Final dashboard navigation/search/filter browser checks reported no console or page errors.
+- **REMAINING FRONTEND ISSUE** — No persistent automated test runner is configured; browser checks were interactive. Screen-reader and full keyboard accessibility review remains pending. No overflow was observed at the requested viewports.
+- **PENDING** — Real authenticated dashboard verification remains blocked until a backend, secure test account, and approved data/service contracts exist.
+- **COMPLETE** — Worktree changes remain uncommitted on `main`; no commit or push was made.
+
+## 24. Phase 5 — Admin CMS/LMS Preview Workspace
+
+### Completed frontend work
+
+- **COMPLETE** — Expanded the explicit `/admin-preview` entry point to a responsive 19-section CMS/LMS preview covering overview, course/catalogue management, curriculum, media previews, batches/schedules, categories, instructors, students, enrollments, testimonials, FAQs, certificates, placements/applications, coupons, website content, banners, announcements, and settings.
+- **COMPLETE** — Added fictional sample data with local-browser CRUD, search, status filtering, sorting, pagination, curriculum editing, schedule views, application pipeline filtering, and record relationship validation/deletion guards.
+- **COMPLETE** — Added a versioned local demo-data model, explicit storage error handling, migration for prior CMS-preview data, and a confirmation-based reset. Migration adds the new application collection without discarding existing user edits.
+- **COMPLETE** — Media selection is a temporary in-memory preview only. Files are not uploaded or persisted. CMS record changes persist solely in the user's browser localStorage and are not published or sent to a server.
+- **COMPLETE** — `/admin-preview` remains a public, non-production display demo—not a secure authorization boundary. `/admin` stays guarded by the frontend route gate.
+- **COMPLETE** — No backend, database, authentication provider, API, payment/email service, real user/admin privileges, or dependency was added. No public page, Navbar, or Footer change was made for this phase.
+
+### Verification evidence
+
+- **COMPLETE** — `npm run lint` exited 0 with 7 existing warnings and no errors; no CMS source file emitted a warning.
+- **COMPLETE** — `npm run build` exited 0. AdminDashboard is emitted as a separate 119.63 kB JavaScript chunk; the main JavaScript chunk is 448.13 kB and no size warning is emitted.
+- **COMPLETE** — All 19 sections checked at 390, 768, 1024, and 1440 px (76 checks): no horizontal overflow or captured console/page errors.
+- **COMPLETE** — Placement application search/status filtering and linked-opportunity delete guard verified. FAQ search and pagination verified with 9 records (8 + 1).
+- **COMPLETE** — Schema migration retained the previous CMS course/settings edits and persisted the five demo applications after reload. Confirmed reset restored defaults and reload retained them.
+- **COMPLETE** — `/admin` redirected to Login. Storage contained only `skillup_admin_cms_preview_v1`; no auth/session/password/token storage key was created.
+
+### Remaining work and limitations
+
+- **PENDING BACKEND** — Secure account creation/sign-in, password recovery, sessions, server-verified roles, real learner/admin records, publishing, real uploads, notifications, payments, email, and permanent cross-device persistence require selected backend services, contracts, and authorization.
+- **DEMO ONLY** — All CMS users, student profiles, course/activity metrics, placements, applicants, and records are fictional. Local edits affect only the current browser and do not update a public site or server.
+- **REMAINING FRONTEND ISSUE** — No automated test runner is configured; browser coverage is interactive. A full screen-reader and keyboard accessibility audit remains pending.
+- **COMPLETE** — No commit or push was performed; pre-existing uncommitted changes remain on `main`.

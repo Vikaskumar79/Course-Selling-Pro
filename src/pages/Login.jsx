@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
@@ -15,6 +15,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import BrandLogo from "../components/BrandLogo";
+import DashboardPreviewLinks from "../components/DashboardPreviewLinks";
 
 const TYPING_PHRASES = [
   "Your Learning Hub",
@@ -41,25 +42,9 @@ const LOGIN_HIGHLIGHTS = [
   },
 ];
 
-const USERS_STORAGE_KEY = "sa_registered_users";
-const SESSION_KEY = "sa_auth_session";
-const CURRENT_USER_KEY = "sa_current_user";
-const ADMIN_FLAG_KEY = "sa_is_admin";
-
-function getStoredUsers() {
-  try {
-    const raw = localStorage.getItem(USERS_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
-}
-
 function Login() {
-  const navigate = useNavigate();
   const location = useLocation();
   const prefilledEmail = location.state?.email || "";
-  const justRegistered = Boolean(location.state?.justRegistered);
 
   const [formData, setFormData] = useState({
     email: prefilledEmail,
@@ -67,20 +52,15 @@ function Login() {
   });
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState(
-    justRegistered
-      ? "Demo account is stored in this browser only. No server registration occurred."
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [notice, setNotice] = useState(
+    location.state?.authUnavailable
+      ? "Dashboard access is unavailable until secure authentication is configured. No local session is accepted."
       : ""
   );
 
-  // Forgot Password state
   const [isForgotMode, setIsForgotMode] = useState(false);
-  const [resetData, setResetData] = useState({
-    email: prefilledEmail,
-    newPassword: "",
-    confirmPassword: "",
-  });
-  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [recoveryEmail, setRecoveryEmail] = useState(prefilledEmail);
 
   const [phraseIndex, setPhraseIndex] = useState(0);
   const [visibleWordCount, setVisibleWordCount] = useState(1);
@@ -120,122 +100,39 @@ function Login() {
     return () => clearTimeout(timer);
   }, [visibleWordCount, isDeleting, isPaused, phraseIndex, currentWords.length]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
-    setSuccess("");
+    setNotice("");
 
     const trimmedEmail = formData.email.trim().toLowerCase();
-    const trimmedPassword = formData.password.trim();
 
-    if (!trimmedEmail || !trimmedPassword) {
+    if (!trimmedEmail || !formData.password) {
       setError("Please enter both email and password.");
       return;
     }
 
-    const users = getStoredUsers();
-    const matchedUser = users.find((u) => u.email === trimmedEmail);
-
-    if (matchedUser && matchedUser.password !== trimmedPassword) {
-      setError("Incorrect password. Please try again.");
-      return;
-    }
-
-    const adminSession = {
-      id: matchedUser?.id || Date.now().toString(),
-      name: matchedUser?.name || trimmedEmail.split("@")[0] || "Admin",
-      phone: matchedUser?.phone || "",
-      email: trimmedEmail,
-      role: "admin",
-      isAdmin: true,
-      isAuthenticated: true,
-      loggedInAt: new Date().toISOString(),
-    };
-
-    try {
-      localStorage.setItem(SESSION_KEY, JSON.stringify(adminSession));
-      localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(adminSession));
-      localStorage.setItem(ADMIN_FLAG_KEY, "true");
-      window.dispatchEvent(new Event("sa-auth-change"));
-    } catch {
-      setError("Session save nahi ho paaya. Browser storage check karein.");
-      return;
-    }
-
-    setSuccess(
-      "Demo sign-in is active in this browser only. No server authenticated this session."
+    setIsSubmitting(true);
+    setFormData((current) => ({ ...current, password: "" }));
+    await new Promise((resolve) => window.setTimeout(resolve, 250));
+    setNotice(
+      "Sign-in is unavailable because secure authentication is not configured. Nothing was authenticated or saved."
     );
-    setTimeout(() => {
-      navigate("/admin", {
-        replace: true,
-        state: { user: adminSession, role: "admin", isAdmin: true },
-      });
-    }, 300);
+    setIsSubmitting(false);
+  };
+
+  const handleRecoverySubmit = (event) => {
+    event.preventDefault();
+    setError("");
+    setNotice(
+      "Password recovery is unavailable because no recovery service is connected. No reset request was sent."
+    );
   };
 
   const openForgotPassword = () => {
     setError("");
-    setSuccess("");
-    setResetData({
-      email: formData.email.trim(),
-      newPassword: "",
-      confirmPassword: "",
-    });
+    setNotice("");
     setIsForgotMode(true);
-  };
-
-  const handleResetPassword = (e) => {
-    e.preventDefault();
-    setError("");
-    setSuccess("");
-
-    const trimmedEmail = resetData.email.trim().toLowerCase();
-    const trimmedNew = resetData.newPassword.trim();
-    const trimmedConfirm = resetData.confirmPassword.trim();
-
-    if (!trimmedEmail || !trimmedNew || !trimmedConfirm) {
-      setError("Please fill email, new password, and confirm password.");
-      return;
-    }
-
-    if (trimmedNew.length < 6) {
-      setError("New password kam se kam 6 characters ka hona chahiye.");
-      return;
-    }
-
-    if (trimmedNew !== trimmedConfirm) {
-      setError("New password aur confirm password match nahi kar rahe.");
-      return;
-    }
-
-    const users = getStoredUsers();
-    const userIndex = users.findIndex((u) => u.email === trimmedEmail);
-
-    if (userIndex === -1) {
-      setError(
-        "Is email se koi registered account nahi mila. Pehle Create Account karein."
-      );
-      return;
-    }
-
-    const updatedUsers = [...users];
-    updatedUsers[userIndex] = {
-      ...updatedUsers[userIndex],
-      password: trimmedNew,
-    };
-
-    try {
-      localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(updatedUsers));
-    } catch {
-      setError("Password update nahi ho paaya. Browser storage check karein.");
-      return;
-    }
-
-    setFormData({ email: trimmedEmail, password: "" });
-    setIsForgotMode(false);
-    setSuccess(
-      "Demo password updated in this browser only. No server password reset occurred."
-    );
   };
 
   return (
@@ -257,8 +154,9 @@ function Login() {
       />
 
       <p role="alert" className="mx-auto mb-6 max-w-[1380px] rounded-2xl border border-[#F5B69E]/45 bg-[#1A2338] px-4 py-3 text-sm font-semibold text-[#F5B69E]">
-        Demo only: this project has no secure authentication service. Do not use a real password; browser-based login and admin access are not secure.
+        Sign-in and password recovery are unavailable until a secure authentication service is configured. Do not enter real credentials.
       </p>
+      <DashboardPreviewLinks />
 
       <div className="mx-auto grid max-w-[1380px] items-start gap-8 lg:grid-cols-12">
         {/* LEFT BRAND & HIGHLIGHTS PANEL */}
@@ -300,8 +198,9 @@ function Login() {
             </h1>
 
             <p className="mt-2 max-w-xl text-sm leading-7 text-[#E9E8F8]/80">
-              This demo has no server-backed accounts, synced courses, or
-              placement updates. The local admin preview is not secure.
+              Account access, course records, and placement updates require a
+              secure server-backed service. The previews above show fictional
+              content only and do not authenticate a user.
             </p>
           </div>
 
@@ -333,9 +232,9 @@ function Login() {
           {/* QUICK STATS */}
           <div className="grid grid-cols-3 gap-3.5">
             {[
-              { value: "15,000+", label: "Students Trained" },
-              { value: "8,000+", label: "Placed in Jobs" },
-              { value: "24/7", label: "Portal Access" },
+              { value: "Demo", label: "Learner records" },
+              { value: "Demo", label: "Placement updates" },
+              { value: "Preview", label: "Portal access" },
             ].map((stat) => (
               <div
                 key={stat.label}
@@ -351,14 +250,18 @@ function Login() {
             ))}
           </div>
 
+          <p className="text-[11px] text-[#E9E8F8]/55">
+            Illustrative labels only — not platform statistics or service availability.
+          </p>
+
           <div className="flex flex-wrap items-center gap-5 text-xs font-semibold text-[#E9E8F8]/80">
             <span className="inline-flex items-center gap-1.5">
               <CheckCircle2 size={14} className="text-[#FF5A4E]" />
-              Local demo preview only
+              No local authentication
             </span>
             <span className="inline-flex items-center gap-1.5">
               <CheckCircle2 size={14} className="text-[#FF5A4E]" />
-              No server sync connected
+              No credentials stored
             </span>
           </div>
         </div>
@@ -368,7 +271,6 @@ function Login() {
           {!isForgotMode ? (
             <form
               onSubmit={handleSubmit}
-              noValidate
               className="space-y-4 rounded-3xl border border-[#8DB9F0]/45 bg-transparent p-6 transition-all duration-300 hover:border-[#FF5A4E] hover:bg-[#1A2338] hover:shadow-2xl sm:p-8"
             >
               <div>
@@ -376,24 +278,31 @@ function Login() {
                   Sign In to <span className="text-[#FF5A4E]">Account</span>
                 </h2>
                 <p className="mt-1 text-xs text-[#8DB9F0]">
-                  Demo only: this browser can open a local admin preview; no server authentication is connected.
+                  Authentication is not configured. Submitting this form will
+                  not sign you in or save your credentials.
                 </p>
               </div>
 
               {error && (
-                <p className="rounded-xl border border-[#FF5A4E]/50 bg-[#FF5A4E]/15 px-3.5 py-2.5 text-xs font-semibold text-[#F5B69E]">
+                <p role="alert" className="rounded-xl border border-[#FF5A4E]/50 bg-[#FF5A4E]/15 px-3.5 py-2.5 text-xs font-semibold text-[#F5B69E]">
                   {error}
                 </p>
               )}
 
-              {success && (
-                <p className="rounded-xl border border-[#8DB9F0]/45 bg-[#8DB9F0]/15 px-3.5 py-2.5 text-xs font-semibold text-[#8DB9F0]">
-                  {success}
+              {isSubmitting && (
+                <p role="status" aria-live="polite" className="rounded-xl border border-[#8DB9F0]/45 bg-[#8DB9F0]/15 px-3.5 py-2.5 text-xs font-semibold text-[#8DB9F0]">
+                  Validating this form preview… No server request is made.
+                </p>
+              )}
+
+              {notice && (
+                <p role="status" className="rounded-xl border border-[#8DB9F0]/45 bg-[#8DB9F0]/15 px-3.5 py-2.5 text-xs font-semibold text-[#8DB9F0]">
+                  {notice}
                 </p>
               )}
 
               <div>
-                <label className="block text-xs font-bold text-[#E9E8F8]">
+                <label htmlFor="login-email" className="block text-xs font-bold text-[#E9E8F8]">
                   Email Address
                 </label>
                 <div className="relative mt-1.5">
@@ -402,7 +311,10 @@ function Login() {
                     className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[#8DB9F0]"
                   />
                   <input
+                    id="login-email"
                     type="email"
+                    autoComplete="email"
+                    required
                     value={formData.email}
                     onChange={(e) =>
                       setFormData({ ...formData, email: e.target.value })
@@ -415,7 +327,7 @@ function Login() {
 
               <div>
                 <div className="flex items-center justify-between">
-                  <label className="block text-xs font-bold text-[#E9E8F8]">
+                  <label htmlFor="login-password" className="block text-xs font-bold text-[#E9E8F8]">
                     Password
                   </label>
                   <button
@@ -432,7 +344,10 @@ function Login() {
                     className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[#8DB9F0]"
                   />
                   <input
+                    id="login-password"
                     type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    required
                     value={formData.password}
                     onChange={(e) =>
                       setFormData({ ...formData, password: e.target.value })
@@ -443,6 +358,8 @@ function Login() {
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-pressed={showPassword}
                     className="absolute top-1/2 right-3.5 -translate-y-1/2 text-[#8DB9F0] transition-colors hover:text-[#FF5A4E]"
                   >
                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -452,9 +369,10 @@ function Login() {
 
               <button
                 type="submit"
-                className="group mt-1 flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF5A4E] py-3.5 text-sm font-extrabold text-[#141B2D] shadow-lg shadow-[#FF5A4E]/25 transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#F5B69E]"
+                disabled={isSubmitting}
+                className="group mt-1 flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF5A4E] py-3.5 text-sm font-extrabold text-[#141B2D] shadow-lg shadow-[#FF5A4E]/25 transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#F5B69E] disabled:cursor-wait disabled:opacity-70"
               >
-                Open Local Demo Panel
+                {isSubmitting ? "Validating preview…" : "Continue"}
                 <ArrowRight
                   size={16}
                   className="transition-transform duration-300 group-hover:translate-x-1"
@@ -472,11 +390,7 @@ function Login() {
               </p>
             </form>
           ) : (
-            <form
-              onSubmit={handleResetPassword}
-              noValidate
-              className="space-y-4 rounded-3xl border border-[#8DB9F0]/45 bg-transparent p-6 transition-all duration-300 hover:border-[#FF5A4E] hover:bg-[#1A2338] hover:shadow-2xl sm:p-8"
-            >
+            <form onSubmit={handleRecoverySubmit} className="space-y-4 rounded-3xl border border-[#8DB9F0]/45 bg-transparent p-6 transition-all duration-300 hover:border-[#FF5A4E] hover:bg-[#1A2338] hover:shadow-2xl sm:p-8">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-transparent px-3 py-1 text-[11px] font-black uppercase tracking-wider text-[#F5B69E] transition-colors hover:bg-[#E9E8F8] hover:text-[#141B2D]">
@@ -487,7 +401,7 @@ function Login() {
                     Reset <span className="text-[#FF5A4E]">Password</span>
                   </h2>
                   <p className="mt-1 text-xs text-[#8DB9F0]">
-                    Apna registered email aur naya password set karein
+                    Password recovery requires a secure backend service.
                   </p>
                 </div>
 
@@ -495,7 +409,7 @@ function Login() {
                   type="button"
                   onClick={() => {
                     setError("");
-                    setSuccess("");
+                    setNotice("");
                     setIsForgotMode(false);
                   }}
                   className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#8DB9F0]/35 bg-transparent px-3.5 py-2 text-xs font-bold text-[#F4F1EA] transition-all duration-200 hover:border-[#FF5A4E] hover:bg-[#FF5A4E] hover:text-[#141B2D]"
@@ -505,97 +419,29 @@ function Login() {
                 </button>
               </div>
 
-              {error && (
-                <p className="rounded-xl border border-[#FF5A4E]/50 bg-[#FF5A4E]/15 px-3.5 py-2.5 text-xs font-semibold text-[#F5B69E]">
-                  {error}
+              {notice && (
+                <p role="status" className="rounded-xl border border-[#8DB9F0]/45 bg-[#8DB9F0]/15 px-3.5 py-2.5 text-xs font-semibold text-[#8DB9F0]">
+                  {notice}
                 </p>
               )}
 
               <div>
-                <label className="block text-xs font-bold text-[#E9E8F8]">
-                  Registered Email Address
+                <label htmlFor="recovery-email" className="block text-xs font-bold text-[#E9E8F8]">
+                  Email Address
                 </label>
-                <div className="relative mt-1.5">
-                  <Mail
-                    size={16}
-                    className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[#8DB9F0]"
-                  />
-                  <input
-                    type="email"
-                    value={resetData.email}
-                    onChange={(e) =>
-                      setResetData({ ...resetData, email: e.target.value })
-                    }
-                    placeholder="you@example.com"
-                    className="w-full rounded-xl border border-[#8DB9F0]/35 bg-transparent py-2.5 pr-3.5 pl-10 text-sm text-[#F4F1EA] outline-none transition-all duration-200 placeholder:text-[#E9E8F8]/45 hover:border-[#F5B69E] hover:bg-[#26334D] focus:border-[#FF5A4E] focus:bg-[#141B2D] focus:ring-2 focus:ring-[#FF5A4E]/25"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#E9E8F8]">
-                  New Password
-                </label>
-                <div className="relative mt-1.5">
-                  <Lock
-                    size={16}
-                    className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[#8DB9F0]"
-                  />
-                  <input
-                    type={showNewPassword ? "text" : "password"}
-                    value={resetData.newPassword}
-                    onChange={(e) =>
-                      setResetData({
-                        ...resetData,
-                        newPassword: e.target.value,
-                      })
-                    }
-                    placeholder="Min 6 characters"
-                    className="w-full rounded-xl border border-[#8DB9F0]/35 bg-transparent py-2.5 pr-10 pl-10 text-sm text-[#F4F1EA] outline-none transition-all duration-200 placeholder:text-[#E9E8F8]/45 hover:border-[#F5B69E] hover:bg-[#26334D] focus:border-[#FF5A4E] focus:bg-[#141B2D] focus:ring-2 focus:ring-[#FF5A4E]/25"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowNewPassword((prev) => !prev)}
-                    className="absolute top-1/2 right-3.5 -translate-y-1/2 text-[#8DB9F0] transition-colors hover:text-[#FF5A4E]"
-                  >
-                    {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#E9E8F8]">
-                  Confirm New Password
-                </label>
-                <div className="relative mt-1.5">
-                  <Lock
-                    size={16}
-                    className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[#8DB9F0]"
-                  />
-                  <input
-                    type={showNewPassword ? "text" : "password"}
-                    value={resetData.confirmPassword}
-                    onChange={(e) =>
-                      setResetData({
-                        ...resetData,
-                        confirmPassword: e.target.value,
-                      })
-                    }
-                    placeholder="Re-enter new password"
-                    className="w-full rounded-xl border border-[#8DB9F0]/35 bg-transparent py-2.5 pr-3.5 pl-10 text-sm text-[#F4F1EA] outline-none transition-all duration-200 placeholder:text-[#E9E8F8]/45 hover:border-[#F5B69E] hover:bg-[#26334D] focus:border-[#FF5A4E] focus:bg-[#141B2D] focus:ring-2 focus:ring-[#FF5A4E]/25"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className="group mt-1 flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF5A4E] py-3.5 text-sm font-extrabold text-[#141B2D] shadow-lg shadow-[#FF5A4E]/25 transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#F5B69E]"
-              >
-                Update Password
-                <ArrowRight
-                  size={16}
-                  className="transition-transform duration-300 group-hover:translate-x-1"
+                <input
+                  id="recovery-email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={recoveryEmail}
+                  onChange={(event) => setRecoveryEmail(event.target.value)}
+                  placeholder="you@example.com"
+                  className="mt-1.5 w-full rounded-xl border border-[#8DB9F0]/35 bg-transparent px-3.5 py-2.5 text-sm text-[#F4F1EA] outline-none focus:border-[#FF5A4E] focus:ring-2 focus:ring-[#FF5A4E]/25"
                 />
+              </div>
+              <button type="submit" className="w-full rounded-xl bg-[#FF5A4E] py-3 text-sm font-extrabold text-[#141B2D] transition hover:bg-[#F5B69E]">
+                Check recovery preview
               </button>
 
               <p className="text-center text-xs font-medium text-[#E9E8F8]/75">

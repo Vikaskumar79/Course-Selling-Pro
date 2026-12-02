@@ -1,13 +1,6 @@
-import { useEffect, useState } from "react";
-import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import {
-  LayoutDashboard,
-  LogOut,
-  Menu,
-  ShieldCheck,
-  X,
-} from "lucide-react";
-import { clearAuthSession, getAuthSession } from "../utils/auth";
+import { useState } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { Menu, X } from "lucide-react";
 
 const NAV_ITEMS = [
   { label: "Home", to: "/", end: true },
@@ -19,75 +12,9 @@ const NAV_ITEMS = [
   { label: "Contact Us", to: "/contact" },
 ];
 
-function resolveActiveUser() {
-  const helperSession = getAuthSession();
-  if (helperSession) return helperSession;
-
-  try {
-    const rawCurrent = localStorage.getItem("sa_current_user");
-    if (rawCurrent) {
-      const parsed = JSON.parse(rawCurrent);
-      if (parsed && (parsed.email || parsed.name || parsed.id)) {
-        return {
-          ...parsed,
-          role: parsed.role || "student",
-        };
-      }
-    }
-
-    const rawStudent = localStorage.getItem("sa_student_user");
-    if (rawStudent) {
-      const parsed = JSON.parse(rawStudent);
-      if (parsed && (parsed.email || parsed.name)) {
-        return {
-          ...parsed,
-          role: parsed.role || "student",
-        };
-      }
-    }
-  } catch {
-    return null;
-  }
-
-  return null;
-}
-
 function Navbar() {
   const location = useLocation();
-  const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [session, setSession] = useState(() => resolveActiveUser());
-
-  useEffect(() => {
-    setSession(resolveActiveUser());
-  }, [location.pathname]);
-
-  useEffect(() => {
-    const syncAuth = () => setSession(resolveActiveUser());
-    window.addEventListener("sa-auth-change", syncAuth);
-    window.addEventListener("storage", syncAuth);
-    return () => {
-      window.removeEventListener("sa-auth-change", syncAuth);
-      window.removeEventListener("storage", syncAuth);
-    };
-  }, []);
-
-  const handleLogout = () => {
-    try {
-      clearAuthSession();
-      localStorage.removeItem("sa_current_user");
-      localStorage.removeItem("sa_student_user");
-    } catch {
-      // ignore storage errors
-    }
-    setSession(null);
-    setMobileOpen(false);
-    window.dispatchEvent(new Event("sa-auth-change"));
-    navigate("/login", { replace: true });
-  };
-
-  const isAdmin = session?.role === "admin";
-  const dashboardPath = isAdmin ? "/admin" : "/dashboard";
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-[#8DB9F0]/15 bg-[#06132D]/95 backdrop-blur-md">
@@ -147,44 +74,18 @@ function Navbar() {
 
         {/* RIGHT ACTIONS */}
         <div className="hidden shrink-0 items-center gap-2 xl:flex">
-          {!session ? (
-            <>
-              <Link
-                to="/login"
-                className="rounded-full border border-white/50 px-3.5 py-2 text-[10px] font-extrabold text-white transition-all duration-200 hover:-translate-y-0.5 hover:border-[#FF665D] hover:bg-[#FF665D] hover:text-[#10234B] xl:text-xs"
-              >
-                Log In
-              </Link>
-              <Link
-                to="/register"
-                className="rounded-full bg-gradient-to-r from-[#FF665D] to-[#FF8A70] px-3.5 py-2 text-[10px] font-extrabold text-[#10234B] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:brightness-110 xl:text-xs"
-              >
-                Sign Up
-              </Link>
-            </>
-          ) : (
-            <>
-              <Link
-                to={dashboardPath}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#FF5A4E] px-4 py-2 text-xs font-extrabold text-[#141B2D] shadow-sm shadow-[#FF5A4E]/30 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#F5B69E]"
-              >
-                {isAdmin ? (
-                  <ShieldCheck size={14} />
-                ) : (
-                  <LayoutDashboard size={14} />
-                )}
-                <span>Dashboard</span>
-              </Link>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#E9E8F8] px-4 py-2 text-xs font-extrabold text-[#141B2D] shadow-sm shadow-[#8DB9F0]/25 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#F5B69E]"
-              >
-                <LogOut size={14} />
-                <span>Logout</span>
-              </button>
-            </>
-          )}
+          <Link
+            to="/login"
+            className="rounded-full border border-white/50 px-3.5 py-2 text-[10px] font-extrabold text-white transition-all duration-200 hover:-translate-y-0.5 hover:border-[#FF665D] hover:bg-[#FF665D] hover:text-[#10234B] xl:text-xs"
+          >
+            Log In
+          </Link>
+          <Link
+            to="/register"
+            className="rounded-full bg-gradient-to-r from-[#FF665D] to-[#FF8A70] px-3.5 py-2 text-[10px] font-extrabold text-[#10234B] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:brightness-110 xl:text-xs"
+          >
+            Sign Up
+          </Link>
         </div>
 
         {/* MOBILE TOGGLE */}
@@ -224,47 +125,20 @@ function Navbar() {
               ))}
 
               <div className="flex items-center gap-2 pt-3">
-                {!session ? (
-                  <>
-                    <Link
-                      to="/register"
-                      onClick={() => setMobileOpen(false)}
-                      className="flex-1 rounded-full bg-[#E9E8F8] py-2.5 text-center text-xs font-extrabold text-[#141B2D] shadow-sm shadow-[#8DB9F0]/25 transition-colors hover:bg-[#F5B69E]"
-                    >
-                      Register
-                    </Link>
-                    <Link
-                      to="/login"
-                      onClick={() => setMobileOpen(false)}
-                      className="flex-1 rounded-full bg-[#FF5A4E] py-2.5 text-center text-xs font-extrabold text-[#141B2D] transition-colors hover:bg-[#F5B69E]"
-                    >
-                      Login
-                    </Link>
-                  </>
-                ) : (
-                  <>
-                    <Link
-                      to={dashboardPath}
-                      onClick={() => setMobileOpen(false)}
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#FF5A4E] py-2.5 text-center text-xs font-extrabold text-[#141B2D] transition-colors hover:bg-[#F5B69E]"
-                    >
-                      {isAdmin ? (
-                        <ShieldCheck size={14} />
-                      ) : (
-                        <LayoutDashboard size={14} />
-                      )}
-                      <span>Dashboard</span>
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#E9E8F8] py-2.5 text-center text-xs font-extrabold text-[#141B2D] shadow-sm shadow-[#8DB9F0]/25 transition-colors hover:bg-[#F5B69E]"
-                    >
-                      <LogOut size={14} />
-                      <span>Logout</span>
-                    </button>
-                  </>
-                )}
+                <Link
+                  to="/register"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex-1 rounded-full bg-[#E9E8F8] py-2.5 text-center text-xs font-extrabold text-[#141B2D] shadow-sm shadow-[#8DB9F0]/25 transition-colors hover:bg-[#F5B69E]"
+                >
+                  Register
+                </Link>
+                <Link
+                  to="/login"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex-1 rounded-full bg-[#FF5A4E] py-2.5 text-center text-xs font-extrabold text-[#141B2D] transition-colors hover:bg-[#F5B69E]"
+                >
+                  Login
+                </Link>
               </div>
             </div>
           </div>

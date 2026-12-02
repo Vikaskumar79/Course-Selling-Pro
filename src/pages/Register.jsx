@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   ArrowRight,
   Award,
@@ -16,7 +16,7 @@ import {
   User,
 } from "lucide-react";
 import BrandLogo from "../components/BrandLogo";
-import { setAdminSessionOnRegister } from "../utils/auth";
+import DashboardPreviewLinks from "../components/DashboardPreviewLinks";
 
 const TYPING_PHRASES = [
   "Practical Skills",
@@ -44,16 +44,18 @@ const REGISTER_BENEFITS = [
 ];
 
 function Register() {
-  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     name: "",
     phone: "",
     email: "",
     password: "",
+    confirmPassword: "",
   });
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [notice, setNotice] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [phraseIndex, setPhraseIndex] = useState(0);
   const [visibleWordCount, setVisibleWordCount] = useState(1);
@@ -93,38 +95,38 @@ function Register() {
     return () => clearTimeout(timer);
   }, [visibleWordCount, isDeleting, isPaused, phraseIndex, currentWords.length]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
-    setSuccess("");
+    setNotice("");
 
     if (
       !formData.name.trim() ||
       !formData.email.trim() ||
-      !formData.password.trim()
+      !formData.password ||
+      !formData.confirmPassword
     ) {
-      setError("Please fill all required fields (Name, Email, Password).");
+      setError("Please fill all required fields, including password confirmation.");
       return;
     }
 
-    if (formData.password.trim().length < 6) {
-      setError("Password kam se kam 6 characters ka hona chahiye.");
+    if (formData.password.length < 8) {
+      setError("Use at least 8 characters for the password preview.");
       return;
     }
 
-    try {
-      const adminUser = setAdminSessionOnRegister(formData);
-      window.dispatchEvent(new Event("sa-auth-change"));
-      setSuccess(
-        "Demo account stored in this browser only. No server registration occurred."
-      );
-      navigate("/admin", {
-        replace: true,
-        state: { user: adminUser, role: "admin", isAdmin: true },
-      });
-    } catch {
-      setError("Session save nahi ho paaya. Browser storage check karein.");
+    if (formData.password !== formData.confirmPassword) {
+      setError("The password and confirmation do not match.");
+      return;
     }
+
+    setIsSubmitting(true);
+    setFormData((current) => ({ ...current, password: "", confirmPassword: "" }));
+    await new Promise((resolve) => window.setTimeout(resolve, 250));
+    setNotice(
+      "Registration is unavailable because secure authentication is not configured. No account was created and no credentials were saved."
+    );
+    setIsSubmitting(false);
   };
 
   return (
@@ -145,8 +147,9 @@ function Register() {
       />
 
       <p role="alert" className="mx-auto mb-6 max-w-[1380px] rounded-2xl border border-[#F5B69E]/45 bg-[#1A2338] px-4 py-3 text-sm font-semibold text-[#F5B69E]">
-        Demo only: no secure registration service is connected. Do not enter real credentials; this client-side flow is not secure.
+        Account creation is unavailable until secure authentication is configured. Do not enter real credentials; nothing will be saved here.
       </p>
+      <DashboardPreviewLinks />
 
       <div className="mx-auto grid max-w-[1380px] items-start gap-8 lg:grid-cols-12">
         {/* LEFT BRAND & HIGHLIGHTS PANEL */}
@@ -219,9 +222,9 @@ function Register() {
 
           <div className="grid grid-cols-3 gap-3.5">
             {[
-              { value: "15,000+", label: "Students Trained" },
-              { value: "8,000+", label: "Placed in Jobs" },
-              { value: "100+", label: "Hiring Partners" },
+              { value: "Demo", label: "Learner records" },
+              { value: "Demo", label: "Placement updates" },
+              { value: "Preview", label: "Hiring partners" },
             ].map((stat) => (
               <div
                 key={stat.label}
@@ -237,10 +240,14 @@ function Register() {
             ))}
           </div>
 
+          <p className="text-[11px] text-[#E9E8F8]/55">
+            Illustrative labels only — not platform statistics or service availability.
+          </p>
+
           <div className="flex flex-wrap items-center gap-5 text-xs font-semibold text-[#E9E8F8]/80">
             <span className="inline-flex items-center gap-1.5">
               <CheckCircle2 size={14} className="text-[#FF5A4E]" />
-              Local demo preview only
+              No account data saved
             </span>
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck size={14} className="text-[#FF5A4E]" />
@@ -253,7 +260,6 @@ function Register() {
         <div className="lg:col-span-6">
           <form
             onSubmit={handleSubmit}
-            noValidate
             className="space-y-4 rounded-3xl border border-[#8DB9F0]/45 bg-transparent p-6 transition-all duration-300 hover:border-[#FF5A4E] hover:bg-[#1A2338] hover:shadow-2xl sm:p-8"
           >
             <div>
@@ -261,24 +267,30 @@ function Register() {
                 Create <span className="text-[#FF5A4E]">Account</span>
               </h2>
               <p className="mt-1 text-xs text-[#8DB9F0]">
-                Demo only: profile data stays in this browser; no server registration is connected.
+                No account or profile can be created until a server-backed registration service is connected.
               </p>
             </div>
 
             {error && (
-              <p className="rounded-xl border border-[#FF5A4E]/50 bg-[#FF5A4E]/15 px-3.5 py-2.5 text-xs font-semibold text-[#F5B69E]">
+              <p role="alert" className="rounded-xl border border-[#FF5A4E]/50 bg-[#FF5A4E]/15 px-3.5 py-2.5 text-xs font-semibold text-[#F5B69E]">
                 {error}
               </p>
             )}
 
-            {success && (
-              <p className="rounded-xl border border-[#8DB9F0]/45 bg-[#8DB9F0]/15 px-3.5 py-2.5 text-xs font-semibold text-[#8DB9F0]">
-                {success}
+            {isSubmitting && (
+              <p role="status" aria-live="polite" className="rounded-xl border border-[#8DB9F0]/45 bg-[#8DB9F0]/15 px-3.5 py-2.5 text-xs font-semibold text-[#8DB9F0]">
+                Validating this form preview… No server request is made.
+              </p>
+            )}
+
+            {notice && (
+              <p role="status" className="rounded-xl border border-[#8DB9F0]/45 bg-[#8DB9F0]/15 px-3.5 py-2.5 text-xs font-semibold text-[#8DB9F0]">
+                {notice}
               </p>
             )}
 
             <div>
-              <label className="block text-xs font-bold text-[#E9E8F8]">
+              <label htmlFor="register-name" className="block text-xs font-bold text-[#E9E8F8]">
                 Full Name
               </label>
               <div className="relative mt-1.5">
@@ -287,7 +299,10 @@ function Register() {
                   className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[#8DB9F0]"
                 />
                 <input
-                  type="text"
+                  id="register-name"
+                  type="tel"
+                  autoComplete="name"
+                  required
                   value={formData.name}
                   onChange={(e) =>
                     setFormData({ ...formData, name: e.target.value })
@@ -299,7 +314,7 @@ function Register() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#E9E8F8]">
+              <label htmlFor="register-phone" className="block text-xs font-bold text-[#E9E8F8]">
                 Mobile Number
               </label>
               <div className="relative mt-1.5">
@@ -308,8 +323,10 @@ function Register() {
                   className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[#8DB9F0]"
                 />
                 <input
+                  id="register-phone"
                   type="text"
                   inputMode="tel"
+                  autoComplete="tel"
                   value={formData.phone}
                   onChange={(e) =>
                     setFormData({ ...formData, phone: e.target.value })
@@ -321,7 +338,7 @@ function Register() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#E9E8F8]">
+              <label htmlFor="register-email" className="block text-xs font-bold text-[#E9E8F8]">
                 Email Address
               </label>
               <div className="relative mt-1.5">
@@ -330,7 +347,10 @@ function Register() {
                   className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[#8DB9F0]"
                 />
                 <input
+                  id="register-email"
                   type="email"
+                  autoComplete="email"
+                  required
                   value={formData.email}
                   onChange={(e) =>
                     setFormData({ ...formData, email: e.target.value })
@@ -342,7 +362,7 @@ function Register() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#E9E8F8]">
+              <label htmlFor="register-password" className="block text-xs font-bold text-[#E9E8F8]">
                 Password
               </label>
               <div className="relative mt-1.5">
@@ -351,17 +371,23 @@ function Register() {
                   className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[#8DB9F0]"
                 />
                 <input
+                  id="register-password"
                   type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  minLength={8}
+                  required
                   value={formData.password}
                   onChange={(e) =>
                     setFormData({ ...formData, password: e.target.value })
                   }
-                  placeholder="Create a strong password (min 6 chars)"
+                  placeholder="At least 8 characters"
                   className="w-full rounded-xl border border-[#8DB9F0]/35 bg-transparent py-2.5 pr-10 pl-10 text-sm text-[#F4F1EA] outline-none transition-all duration-200 placeholder:text-[#E9E8F8]/45 hover:border-[#F5B69E] hover:bg-[#26334D] focus:border-[#FF5A4E] focus:bg-[#141B2D] focus:ring-2 focus:ring-[#FF5A4E]/25"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
                   className="absolute top-1/2 right-3.5 -translate-y-1/2 text-[#8DB9F0] transition-colors hover:text-[#FF5A4E]"
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -369,11 +395,45 @@ function Register() {
               </div>
             </div>
 
+            <div>
+              <label htmlFor="register-confirm-password" className="block text-xs font-bold text-[#E9E8F8]">
+                Confirm Password
+              </label>
+              <div className="relative mt-1.5">
+                <Lock
+                  size={16}
+                  className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[#8DB9F0]"
+                />
+                <input
+                  id="register-confirm-password"
+                  type={showConfirmPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  required
+                  value={formData.confirmPassword}
+                  onChange={(e) =>
+                    setFormData({ ...formData, confirmPassword: e.target.value })
+                  }
+                  placeholder="Enter the same password again"
+                  className="w-full rounded-xl border border-[#8DB9F0]/35 bg-transparent py-2.5 pr-10 pl-10 text-sm text-[#F4F1EA] outline-none transition-all duration-200 placeholder:text-[#E9E8F8]/45 hover:border-[#F5B69E] hover:bg-[#26334D] focus:border-[#FF5A4E] focus:bg-[#141B2D] focus:ring-2 focus:ring-[#FF5A4E]/25"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  aria-label={showConfirmPassword ? "Hide password confirmation" : "Show password confirmation"}
+                  aria-pressed={showConfirmPassword}
+                  className="absolute top-1/2 right-3.5 -translate-y-1/2 text-[#8DB9F0] transition-colors hover:text-[#FF5A4E]"
+                >
+                  {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </div>
+
             <button
               type="submit"
-              className="group mt-1 flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF5A4E] py-3.5 text-sm font-extrabold text-[#141B2D] shadow-lg shadow-[#FF5A4E]/25 transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#F5B69E]"
+              disabled={isSubmitting}
+              className="group mt-1 flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF5A4E] py-3.5 text-sm font-extrabold text-[#141B2D] shadow-lg shadow-[#FF5A4E]/25 transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#F5B69E] disabled:cursor-wait disabled:opacity-70"
             >
-              Register &amp; Open Admin
+              {isSubmitting ? "Validating preview…" : "Create Account"}
               <ArrowRight
                 size={16}
                 className="transition-transform duration-300 group-hover:translate-x-1"

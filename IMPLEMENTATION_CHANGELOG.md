@@ -62,3 +62,94 @@ Full-page captures are saved in `screenshots/`. After final build/lint/browser c
 - Login: `login-desktop.png`, `login-mobile.png`
 
 The About reference’s building image is not available in the local assets; the existing trainer image remains a known visual difference. No authenticated dashboard screenshot was captured because the route redirects without a valid session and no test credentials were provided. See `PROJECT_AUDIT_AND_ROADMAP.md` Sections 18–21 for pending backend, source-of-truth, and security work.
+
+## Phase 3 — Authentication and Dashboard Safety
+
+### Changes made
+
+- Disabled localStorage-based sign-in, registration, password reset, and role assignment. Login/Register validate frontend input but clearly report that the service is unavailable; attempted passwords are cleared and no credentials, account, or session are persisted.
+- `src/utils/auth.js` removes the known legacy authentication keys on app startup instead of reading or migrating browser-stored passwords.
+- `src/components/ProtectedRoute.jsx` fails closed by redirecting both dashboard routes to Login. Browser-provided roles are not accepted as authorization.
+- Removed Navbar's local role/session-based dashboard and fake logout behavior while retaining public navigation and Login/Register links.
+- Replaced fabricated student dashboard data and profile/password mutations with backend-required states and public links.
+- Replaced local admin coupon CRUD and fake admin identity with backend-required states; no admin data or controls are shown.
+- Added associated labels, native form validation, and accessible show/hide password labels.
+- No backend provider/API, dependency, or environment configuration was added. Footer and unrelated public pages were not changed.
+
+### Files changed in Phase 3
+
+- `PROJECT_AUDIT_AND_ROADMAP.md`
+- `src/App.jsx`
+- `src/components/Navbar.jsx`
+- `src/components/ProtectedRoute.jsx`
+- `src/pages/AdminDashboard.jsx`
+- `src/pages/Login.jsx`
+- `src/pages/Register.jsx`
+- `src/pages/UserDashboard.jsx`
+- `src/utils/auth.js`
+
+### Verification
+
+- `npm run build` — passed, exit code 0.
+- `npm run lint` — passed, exit code 0; 7 warnings and no errors. Warnings are in existing `Footer.jsx`, `About.jsx`, `OpportunityDetail.jsx`, `FollowUs.jsx`, `CourseDetail.jsx`, and `InternshipsAndPlacements.jsx`; none are in the Phase 3 auth/dashboard files.
+- Browser flow with dummy `.invalid` addresses — login and registration remain on their forms, show unavailable notices, clear password inputs, and create no auth localStorage keys. Password recovery says unavailable and unchanged.
+- Seeded fake admin/session keys — `/dashboard` and `/admin` still redirect to Login at 390, 768, 1024, and 1440 px. App startup also clears all five recognized legacy auth keys.
+- Login/Register layout — no horizontal overflow at 390, 768, 1024, and 1440 px. No browser console/page errors were captured during the auth-form test.
+- Authentication against a real provider, logout/expiry, server authorization, and authenticated dashboard flows — not testable because no backend/provider or test account is configured. No screenshots were refreshed for this phase.
+- Git branch remains `main`; edits are uncommitted. `src/components/Footer.jsx` is absent from the diff.
+
+## Phase 4 — Frontend Dashboard Previews
+
+### Completed frontend work
+
+- Added `src/components/DashboardLayout.jsx` for a shared demo-labelled dashboard header, responsive sidebar/mobile navigation, and non-production disclosures.
+- Added `src/components/DashboardPreviewLinks.jsx` and direct `/dashboard-preview` and `/admin-preview` routes. They render previews without creating a session; existing `/dashboard` and `/admin` remain guarded.
+- Replaced the student placeholder with an overview, demo course enrollments/progress, learning stats/activity, reminders, non-official certificate previews, a fictional profile, and temporary account-setting controls.
+- Replaced the admin placeholder with demo overview metrics, searchable/filterable course/student/application/coupon tables, pagination, activity, and temporary preview-only coupon toggles.
+- Improved Login/Register validation and informational states; registration checks password confirmation. Passwords are cleared after valid preview submission and are never saved. Recovery UI explicitly says no reset request was sent.
+- Added labelled preview links to Login and Register and replaced unverified numeric marketing claims on those screens with illustrative labels.
+- No changes were made to Footer or Navbar during this phase. Existing user worktree changes were preserved.
+
+### Demo-only limitations and backend requirements
+
+- Names, activity, enrollments, progress, certificates, statistics, student/application rows, and coupon records are fictional sample data.
+- Preview settings and coupon controls are temporary in-memory UI state and reset on navigation/reload; they do not represent permanent storage or server updates.
+- Login, registration, password recovery, account settings, course enrollment/progress, real certificates, student management, placement operations, and coupon changes require a future backend and trusted authorization.
+- The admin preview is not an authorization boundary and must not be used as a production admin tool. The frontend remains unauthenticated.
+
+### Verification
+
+- `npm run build` — passed.
+- `npm run lint` — passed with 7 existing warnings and no errors. Warnings remain in unrelated `About.jsx`, `CourseDetail.jsx`, `FollowUs.jsx`, `InternshipsAndPlacements.jsx`, `OpportunityDetail.jsx`, and `Footer.jsx`.
+- Browser layout — Login, Register, and both preview routes checked at 390, 768, 1024, and 1440 px. Every student/admin section was checked at those widths; no horizontal overflow was measured.
+- Browser behavior — password visibility, confirmation mismatch, unavailable login/registration/recovery states, password clearing, preview sidebar tabs, course/application search and status filters, pagination, sample certificate dialog, temporary settings/coupon changes, and preview record actions were exercised.
+- Browser storage/route safety — no password or auth session was written to local/session storage. Fake browser session/admin keys did not bypass `/dashboard` or `/admin`.
+- Final dashboard navigation/search/filter browser checks reported no console or page errors.
+- Footer implementation and existing content/links/social/contact behavior were preserved. No backend/API/provider or new dependency was added.
+- No commit or push was performed. Existing uncommitted edits remain on `main`.
+
+## Phase 5 — Admin CMS/LMS preview workspace
+
+### Completed frontend work
+
+- **COMPLETE** — Expanded `/admin-preview` into 19 working sections: Overview, Courses, Course builder, Modules & lectures, Media library, Batches & schedules, Categories, Instructors, Students, Enrollments, Testimonials, FAQs, Certificates, Placements, Coupons, Website content, Banners, Announcements, and Settings.
+- **COMPLETE** — Added local-browser demo CRUD, search, status filters, sorting, pagination, detail/edit/delete dialogs, and relationship validation/guards for linked courses, people, batches, certificates, and placement applications.
+- **COMPLETE** — Added curriculum module/lecture editing and preview, media file previews without upload, batch schedule views, and fictional placement application pipeline filtering.
+- **COMPLETE** — Added a local data model and storage utility with schema validation, explicit storage failures, and safe migration of existing demo records to include applications. Existing CMS edits were preserved during migration.
+- **COMPLETE** — Added confirmation-based reset to the original sample dataset. The reset affects only the CMS preview storage key and does not touch authentication data.
+- **COMPLETE** — Added route-level lazy loading for the admin preview; the production build now emits a separate admin chunk.
+- **COMPLETE** — All data, actions, metrics, applicants, learners, schedules, and content are explicitly marked as fictional or preview-only. Local browser persistence does not publish to the website or update a server.
+- **COMPLETE** — No backend, database, authentication provider, server API, real admin authorization, payment/email service, or new dependency was added. Existing public pages, Navbar, and Footer were not changed for this CMS phase.
+
+### Verification
+
+- **COMPLETE** — `npm run lint` exited 0 with 7 existing warnings and no errors. Warnings are limited to Footer, About, OpportunityDetail, InternshipsAndPlacements, FollowUs, and CourseDetail; no CMS file emitted a warning.
+- **COMPLETE** — `npm run build` exited 0. Vite emitted a separate 119.63 kB AdminDashboard chunk and a 448.13 kB main JavaScript chunk; the prior >500 kB chunk warning no longer appears.
+- **COMPLETE** — Browser-checked all 19 admin sections at 390, 768, 1024, and 1440 px (76 section/viewport checks): no measured horizontal overflow or captured console/page errors.
+- **COMPLETE** — Verified placement application search and status filtering, application counts, and that deleting a referenced opportunity is blocked with an explicit explanation.
+- **COMPLETE** — Verified FAQ pagination at 9 records (8 on page one, 1 on page two), search after pagination, and local creation feedback.
+- **COMPLETE** — Verified the new schema migration persisted five sample applications after reload while preserving previous course and settings edits. Reset then restored 6 sample courses, 3 FAQs, 5 applications, and INR display settings; those defaults survived reload.
+- **COMPLETE** — Verified `/admin` redirects to Login and browser storage contains only the CMS preview key; no authentication/session/password/token key was created. Previous dashboard-phase browser checks for `/dashboard`, Login/Register, and student/admin previews remain documented in Phase 4.
+- **REMAINING FRONTEND ISSUE** — Browser checks were interactive; the project still has no configured automated test runner. A complete screen-reader/keyboard accessibility audit remains pending.
+- **PENDING BACKEND** — Authentication, server authorization, real records, publishing, uploads, notifications, payments, email, and permanent cross-device storage require future approved backend services and contracts.
+- **COMPLETE** — Existing worktree edits were preserved on `main`; no commit or push was performed.
